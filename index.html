@@ -3614,6 +3614,8 @@
         .voice-track-main{min-width:0;flex:1}
         .voice-track-name{font-size:12px;font-weight:600;color:#222;overflow-wrap:anywhere}
         .voice-track-binding{font-size:11px;color:#888;margin-top:5px;white-space:normal;overflow-wrap:anywhere}
+        /* 【本次修改：2026-11-26】已导入语音列表固定高度、内部滑动，避免上千条语音撑长设置页。 */
+        .voice-library-scroll{height:250px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding-right:2px}
         .voice-field{width:100%;padding:9px 10px;font-size:12px;border-radius:8px;border:1px solid var(--ios-divider);background:white;color:#111}
         .voice-scope-list,.voice-target-list{max-height:195px;overflow-y:auto;background:#fff;border:1px solid var(--ios-divider);border-radius:8px;padding:5px}
         .voice-scope-option{display:flex;align-items:center;gap:9px;padding:7px;border-bottom:1px solid rgba(0,0,0,.035);font-size:11px;overflow-wrap:anywhere}
@@ -4200,7 +4202,8 @@
               <div class="voice-actions"><button type="button" class="voice-delete-all-btn" id="voiceDeleteAllBtn">一键删除所有已导入的语音</button></div>
               <input type="search" class="voice-field" id="voiceLibraryFilter" placeholder="搜索 音频文件名或当前绑定的中文字卡">
               <div class="voice-muted">文件名在上；下面的“已绑定”文字显示目前的绑定关系。调整后这里会直接更新。</div>
-              <div id="voiceLibraryList"></div><div id="voiceLibraryEmpty" class="voice-muted">还没有导入语音</div>
+              <!-- 【本次修改：2026-11-26】语音列表固定高度，向下滑动自动加载后续字卡顺序的语音。 -->
+              <div id="voiceLibraryList" class="voice-library-scroll"></div><div id="voiceLibraryEmpty" class="voice-muted">还没有导入语音</div>
               <button type="button" class="voice-minor-btn" id="voiceMoreRows" hidden>加载更多语音</button>
             </div>
           </div>
@@ -4613,7 +4616,14 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         async function voiceRefreshRows() {
             const friendId = appData.currentFriendId;
             try {
-                const rows = (await voiceListForFriend(friendId)).sort(voiceNaturalSort);
+                const friend = appData.friends[friendId];
+                // 【本次修改：2026-11-26】按当前字卡真实顺序排列绑定音频；未绑定音频放最后并按文件名排序。
+                const phraseOrder = new Map((friend?.settings?.phraseIds || []).map((id, index) => [id, index]));
+                const rows = (await voiceListForFriend(friendId)).sort((a, b) => {
+                    const indexA = phraseOrder.has(a.phraseId) ? phraseOrder.get(a.phraseId) : Infinity;
+                    const indexB = phraseOrder.has(b.phraseId) ? phraseOrder.get(b.phraseId) : Infinity;
+                    return indexA - indexB || voiceNaturalSort(a, b);
+                });
                 if (appData.currentFriendId !== friendId) return;
                 voiceRows = rows;
                 voiceEl('voiceTotal').textContent = `${rows.length} 条语音`;
@@ -4622,21 +4632,34 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         }
         function voiceRenderLibrary() {
             const text = voiceEl('voiceLibraryFilter').value.trim().toLowerCase();
-            const list = voiceRows.filter(v => v.filename.toLowerCase().includes(text) || (v.phraseId && voicePhraseText(v.phraseId).includes(text)));
+            const friend = getCurrentFriend();
+            const phraseOrder = new Map((friend?.settings?.phraseIds || []).map((id, index) => [id, index + 1]));
+            // 【本次修改：2026-11-26】中文、原始文件名及“字卡123”均可查找；序号对应字卡原始顺序。
+            const list = voiceRows.filter(v => {
+                const number = phraseOrder.get(v.phraseId);
+                return v.filename.toLowerCase().includes(text) ||
+                    (v.phraseId && voicePhraseText(v.phraseId).toLowerCase().includes(text)) ||
+                    (number !== undefined && (`字卡${number}`.includes(text) || `#${number}` === text));
+            });
             const section = voiceEl('voiceLibraryList');
+            const oldScrollTop = section.scrollTop;
             section.innerHTML = '';
             const fragment = document.createDocumentFragment();
             list.slice(0, voiceLibraryVisibleCount).forEach(item => {
                 const row = document.createElement('div'); row.className = 'voice-track-card';
-                // 【本次新增】每条已导入语音都可单独删除；删除元数据后，该字卡自动恢复“未绑定”。
-                row.innerHTML = `<div class="voice-track-main"><div class="voice-track-name">${voiceEscape(item.filename)}</div><div class="voice-track-binding">${item.phraseId ? '已绑定：' + voiceEscape(voicePhraseText(item.phraseId)) : '未绑定'}</div></div><button type="button" class="voice-minor-btn voice-preview-btn">试听</button><button type="button" class="voice-minor-btn voice-manage-btn">调整</button><button type="button" class="voice-delete-btn voice-delete-one-btn">删除</button>`;
+                const number = phraseOrder.get(item.phraseId);
+                const binding = number === undefined ? '未绑定' : `已绑定：第${number}张 · ${voiceEscape(voicePhraseText(item.phraseId))}`;
+                // 【本次修改：2026-11-26】保留 MP3 原始文件名作为主标题，中文下方标注真实字卡序号。
+                row.innerHTML = `<div class="voice-track-main"><div class="voice-track-name">${voiceEscape(item.filename)}</div><div class="voice-track-binding">${binding}</div></div><button type="button" class="voice-minor-btn voice-preview-btn">试听</button><button type="button" class="voice-minor-btn voice-manage-btn">调整</button><button type="button" class="voice-delete-btn voice-delete-one-btn">删除</button>`;
                 row.querySelector('.voice-preview-btn').addEventListener('click', () => voicePreviewPlay(() => voiceReadTrack(item.id), 'stored:' + item.id, item.filename));
                 row.querySelector('.voice-manage-btn').addEventListener('click', () => voiceSelectSaved(item.id));
                 row.querySelector('.voice-delete-one-btn').addEventListener('click', () => voiceDeleteSavedTrack(item.id));
                 fragment.appendChild(row);
             });
             section.appendChild(fragment);
-            voiceEl('voiceMoreRows').hidden = list.length <= voiceLibraryVisibleCount;
+            section.scrollTop = oldScrollTop;
+            // 【本次修改：2026-11-26】不再用“加载更多”按钮；滑动到底会自动递增显示条数。
+            voiceEl('voiceMoreRows').hidden = true;
             voiceEl('voiceLibraryEmpty').hidden = list.length > 0;
             if (voiceActiveTrackId) voiceRenderActive();
         }
@@ -4981,8 +5004,28 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         voiceEl('voiceTargetCancel').addEventListener('click', () => { voiceTargetMode = null; voiceEl('voiceSearchPanel').hidden = true; });
         voiceEl('voiceCommitBtn').addEventListener('click', voiceCommitDraft);
         voiceEl('voicePreviewFilter').addEventListener('input', () => { voicePreviewVisibleCount = 40; voiceRenderDraftPreview(); });
-        voiceEl('voiceLibraryFilter').addEventListener('input', () => { voiceLibraryVisibleCount = 45; voiceRenderLibrary(); });
-        voiceEl('voiceMoreRows').addEventListener('click', () => { voiceLibraryVisibleCount += 45; voiceRenderLibrary(); });
+        // 【本次修改：2026-11-26】搜索时回到列表顶部；列表到底时自动展示后面 45 条，手机可持续滑动。
+        voiceEl('voiceLibraryFilter').addEventListener('input', () => {
+            voiceLibraryVisibleCount = 45;
+            voiceEl('voiceLibraryList').scrollTop = 0;
+            voiceRenderLibrary();
+        });
+        voiceEl('voiceLibraryList').addEventListener('scroll', () => {
+            const section = voiceEl('voiceLibraryList');
+            if (section.scrollHeight - section.scrollTop - section.clientHeight > 110) return;
+            const text = voiceEl('voiceLibraryFilter').value.trim().toLowerCase();
+            const friend = getCurrentFriend();
+            const phraseOrder = new Map((friend?.settings?.phraseIds || []).map((id, index) => [id, index + 1]));
+            const matchingCount = voiceRows.filter(v => {
+                const number = phraseOrder.get(v.phraseId);
+                return v.filename.toLowerCase().includes(text) ||
+                    (v.phraseId && voicePhraseText(v.phraseId).toLowerCase().includes(text)) ||
+                    (number !== undefined && (`字卡${number}`.includes(text) || `#${number}` === text));
+            }).length;
+            if (voiceLibraryVisibleCount >= matchingCount) return;
+            voiceLibraryVisibleCount += 45;
+            voiceRenderLibrary();
+        }, { passive: true });
         // 【本次新增】绑定“一键删除所有已导入语音”按钮。
         voiceEl('voiceDeleteAllBtn').addEventListener('click', voiceDeleteAllSavedTracks);
         voiceEl('voiceMorePreview').addEventListener('click', () => { voicePreviewVisibleCount += 40; voiceRenderDraftPreview(); });
@@ -6559,10 +6602,10 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             // 【本次修改：保存当前任务代次，避免挂断后旧定时器继续输出】
             const taskGeneration = currentTask.generation ?? (replyQueueGeneration[friendId] || 0);
 
-            // 计算延迟：如果是队列中的第一个任务，延迟30秒-1分钟；否则延迟10-20秒
+            // 【本次修改：2026-11-26】先模拟等待，等待结束后才决定本轮条数；首任务30-60秒，其余10-40秒。
             const delay = currentTask.isFirstInQueue ?
-                Math.floor(Math.random() * 30000) + 30000 : // 30秒-1分钟
-                Math.floor(Math.random() * 10000) + 10000;  // 10-20秒
+                Math.floor(Math.random() * 30001) + 30000 : // 30-60秒
+                Math.floor(Math.random() * 30001) + 10000;  // 10-40秒
 
             console.log(`任务 ${currentTask.id} 将在 ${delay / 1000} 秒后执行，队列长度: ${replyTaskQueues[friendId].length}, 是否第一个: ${currentTask.isFirstInQueue}, 任务类型: ${currentTask.type}`);
 
@@ -6614,19 +6657,19 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
             const reply = replies[messageIndex];
 
-            // 【本次修改：普通聊天每条实际发送前，才独立判断20%引用概率并临时选择引用目标】
+            // 【本次修改：2026-11-26】每条消息模拟延迟结束、实际发送前，随机决定引用/不引用，不再写死20%引用概率。
             let shouldQuote = false;
             let quoteMessage = null;
-            if (friend.settings.enableQuoteReply && Math.random() < 0.2) {
+            if (friend.settings.enableQuoteReply && Math.floor(Math.random() * 2) === 1) {
                 shouldQuote = true;
 
-                // 【本次修改：保持原引用规则：双方各最近10条；双方都有时先等概率选发送者】
+                // 【本次修改：2026-11-26】引用候选双方各最近15条；双方都有时仍先随机决定引用哪一方。
                 const recentUserMessages = friend.messages.filter(m =>
                     m.sender === 'user' && m.type !== 'call_event' && m.type !== 'recall_event'
-                ).slice(-10);
+                ).slice(-15);
                 const recentBotMessages = friend.messages.filter(m =>
                     m.sender === 'bot' && m.type !== 'call_event' && m.type !== 'recall_event'
-                ).slice(-10);
+                ).slice(-15);
 
                 let quotePool = [];
                 if (recentUserMessages.length > 0 && recentBotMessages.length > 0) {
@@ -6681,9 +6724,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                 renderFriendsList();
             }
 
-            // 如果还有更多消息，设置下一个延迟（3-5秒）
+            // 【本次修改：2026-11-26】每两条消息随机等待3-25秒；直到下一条真正发送前才抽字卡与引用。
             if (messageIndex < replies.length - 1) {
-                const nextDelay = Math.floor(Math.random() * 2000) + 3000; // 3-5秒
+                const nextDelay = Math.floor(Math.random() * 22001) + 3000; // 3-25秒
                 setTimeout(() => {
                     executeTaskWithReplies(friendId, replies, messageIndex + 1, taskGeneration);
                 }, nextDelay);
@@ -6971,10 +7014,18 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
             console.log(`为 ${friend.name} 安排主动发送，将在 ${Math.round(nextDelayMs / 1000 / 60)} 分钟后发送`);
 
-            // 设置新的定时器
+            // 【本次修改：2026-11-26】先等待2-10分钟，到点再随机决定本轮发/不发；跳过也重新计时。
             activeSendingTimers[friendId] = setTimeout(() => {
-                // 【新增：如果定时器触发时正在通话，先暂停，挂断后重新安排】
+                activeSendingTimers[friendId] = null;
                 if (simCallActive && simCallFriendId === friendId) return;
+                if (!appData.friends[friendId]?.settings?.activeSending) return;
+                if (Math.floor(Math.random() * 2) === 0) {
+                    // 本轮不发消息，不建立回复任务，也不触发 Typing；直接安排下一个随机周期。
+                    console.log(`为 ${friend.name} 跳过本轮主动发送，重新安排2-10分钟后判断`);
+                    scheduleActiveMessage(friendId);
+                    return;
+                }
+                // 本轮决定发送后，才走原有任务队列；先模拟回复延迟，再逐条抽取消息内容。
                 createActiveTask(friendId);
             }, nextDelayMs);
         }
@@ -8024,7 +8075,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         // 【本次修改：音频时长自适应】当前通话专用的等待控制器；挂断即可取消所有字幕等待。
         let simCallAdaptiveController = null;
         const SIM_CALL_MIN_SUBTITLE_MS = 9000; // 【本次修改】短音频/无语音时，单条字幕至少显示 9 秒
-        const SIM_CALL_AUDIO_PAUSE_MS = 1800;  // 【本次修改】音频播放结束后额外停顿 1.8 秒
+        // 【本次修改：2026-11-26】每条语音播放结束后随机停留3-5秒；其他音频自适应逻辑保持不变。
+        const SIM_CALL_AUDIO_PAUSE_MIN_MS = 3000;
+        const SIM_CALL_AUDIO_PAUSE_MAX_MS = 5000;
         const SIM_CALL_FADE_MS = 500;         // 【本次修改】沿用原版 0.5 秒淡出效果
 
         // 【本次修改：音频时长自适应】支持挂断取消，不残留下一条的计时任务。
@@ -8072,9 +8125,11 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             const played = phraseId ? await voicePlayCallAudio(callFriendId, phraseId, expectedGeneration) : false;
             if (signal.aborted || !simCallActive || !simCallConnected || simCallFriendId !== callFriendId || expectedGeneration !== voicePlayGeneration) return false;
 
-            // 【本次修改】无语音时至少 9 秒；有语音时至少 9 秒且播完后另留 1.8 秒。
+            // 【本次修改：2026-11-26】音频真实结束后才抽随机3-5秒停留；仍保持单字幕至少9秒与原淡出时间。
             const elapsed = Date.now() - displayedAt;
-            const remaining = Math.max(0, SIM_CALL_MIN_SUBTITLE_MS - elapsed, played ? SIM_CALL_AUDIO_PAUSE_MS : 0);
+            const afterAudioPause = played ? SIM_CALL_AUDIO_PAUSE_MIN_MS +
+                Math.floor(Math.random() * (SIM_CALL_AUDIO_PAUSE_MAX_MS - SIM_CALL_AUDIO_PAUSE_MIN_MS + 1)) : 0;
+            const remaining = Math.max(0, SIM_CALL_MIN_SUBTITLE_MS - elapsed, afterAudioPause);
             if (!await simCallAdaptiveWait(remaining, signal)) return false;
             if (!simCallActive || !simCallConnected || simCallFriendId !== callFriendId) return false;
 
