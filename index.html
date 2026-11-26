@@ -1935,7 +1935,8 @@
             display: none;
             justify-content: center;
             align-items: center;
-            z-index: 20;
+            /* 【本次修改：清除聊天记录确认弹窗置于设置页面（z-index:100）上方】 */
+            z-index: 220;
         }
 
         .confirm-content {
@@ -6602,10 +6603,10 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             // 【本次修改：保存当前任务代次，避免挂断后旧定时器继续输出】
             const taskGeneration = currentTask.generation ?? (replyQueueGeneration[friendId] || 0);
 
-            // 【本次修改：2026-11-26】先模拟等待，等待结束后才决定本轮条数；首任务30-60秒，其余10-40秒。
+            // 【本次修改：首任务仍等待30-60秒；后续排队任务恢复原版10-20秒；等待结束后才决定本轮条数。】
             const delay = currentTask.isFirstInQueue ?
                 Math.floor(Math.random() * 30001) + 30000 : // 30-60秒
-                Math.floor(Math.random() * 30001) + 10000;  // 10-40秒
+                Math.floor(Math.random() * 10001) + 10000;  // 10-20秒
 
             console.log(`任务 ${currentTask.id} 将在 ${delay / 1000} 秒后执行，队列长度: ${replyTaskQueues[friendId].length}, 是否第一个: ${currentTask.isFirstInQueue}, 任务类型: ${currentTask.type}`);
 
@@ -6724,9 +6725,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                 renderFriendsList();
             }
 
-            // 【本次修改：2026-11-26】每两条消息随机等待3-25秒；直到下一条真正发送前才抽字卡与引用。
+            // 【本次修改：同轮相邻消息随机等待3-13秒；等待结束后才抽取下一条字卡与引用。】
             if (messageIndex < replies.length - 1) {
-                const nextDelay = Math.floor(Math.random() * 22001) + 3000; // 3-25秒
+                const nextDelay = Math.floor(Math.random() * 10001) + 3000; // 3-13秒
                 setTimeout(() => {
                     executeTaskWithReplies(friendId, replies, messageIndex + 1, taskGeneration);
                 }, nextDelay);
@@ -8075,9 +8076,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         // 【本次修改：音频时长自适应】当前通话专用的等待控制器；挂断即可取消所有字幕等待。
         let simCallAdaptiveController = null;
         const SIM_CALL_MIN_SUBTITLE_MS = 9000; // 【本次修改】短音频/无语音时，单条字幕至少显示 9 秒
-        // 【本次修改：2026-11-26】每条语音播放结束后随机停留3-5秒；其他音频自适应逻辑保持不变。
-        const SIM_CALL_AUDIO_PAUSE_MIN_MS = 3000;
-        const SIM_CALL_AUDIO_PAUSE_MAX_MS = 5000;
+        // 【本次修改：每条语音播放结束后随机停留1.8-3秒；其他音频自适应逻辑保持不变。】
+        const SIM_CALL_AUDIO_PAUSE_MIN_MS = 1800;
+        const SIM_CALL_AUDIO_PAUSE_MAX_MS = 3000;
         const SIM_CALL_FADE_MS = 500;         // 【本次修改】沿用原版 0.5 秒淡出效果
 
         // 【本次修改：音频时长自适应】支持挂断取消，不残留下一条的计时任务。
@@ -8125,7 +8126,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             const played = phraseId ? await voicePlayCallAudio(callFriendId, phraseId, expectedGeneration) : false;
             if (signal.aborted || !simCallActive || !simCallConnected || simCallFriendId !== callFriendId || expectedGeneration !== voicePlayGeneration) return false;
 
-            // 【本次修改：2026-11-26】音频真实结束后才抽随机3-5秒停留；仍保持单字幕至少9秒与原淡出时间。
+            // 【本次修改：音频真实结束后才抽随机1.8-3秒停留；仍保持单字幕至少9秒与原淡出时间。】
             const elapsed = Date.now() - displayedAt;
             const afterAudioPause = played ? SIM_CALL_AUDIO_PAUSE_MIN_MS +
                 Math.floor(Math.random() * (SIM_CALL_AUDIO_PAUSE_MAX_MS - SIM_CALL_AUDIO_PAUSE_MIN_MS + 1)) : 0;
