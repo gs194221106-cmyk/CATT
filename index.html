@@ -1256,6 +1256,14 @@
             word-break: break-word;
         }
 
+        /* 【本次修改：字卡、语音库同步序号；不改原字卡列表高度或卡片尺寸】 */
+        .phrase-title-row { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:14px; }
+        .phrase-title-row h3 { margin-bottom:0; }
+        .phrase-list-meta { display:flex; align-items:center; gap:8px; flex-shrink:0; }
+        .phrase-count-label { font-size:10px; color:#8e8e93; white-space:nowrap; }
+        .phrase-view-all, .voice-view-all { border:0; background:none; color:#666; font-size:10px; padding:3px 2px; cursor:pointer; white-space:nowrap; }
+        .phrase-index-label { flex:0 0 auto; font-size:10px; color:#888; font-variant-numeric:tabular-nums; margin-right:8px; min-width:18px; text-align:right; }
+        #phraseList, #phraseSearchResults { touch-action:pan-y; -webkit-overflow-scrolling:touch; }
         .phrase-actions {
             display: flex;
             gap: 4px;
@@ -3613,6 +3621,8 @@
         .voice-delete-all-btn{border:1px solid #e7b8b8;background:#fff;color:#b42323;border-radius:8px;padding:8px 10px;font-size:12px;cursor:pointer}
         .voice-track-card{background:#fff;border:1px solid var(--ios-divider);border-radius:9px;padding:11px 10px;display:flex;gap:8px;align-items:center;margin-bottom:6px}
         .voice-track-main{min-width:0;flex:1}
+        /* 【本次修改：语音条目序号与字卡序号同步，内部绑定仍用稳定 ID】 */
+        .voice-track-phrase-number{color:#888;font-size:11px;flex:0 0 auto;min-width:20px;text-align:right;font-variant-numeric:tabular-nums}
         .voice-track-name{font-size:12px;font-weight:600;color:#222;overflow-wrap:anywhere}
         .voice-track-binding{font-size:11px;color:#888;margin-top:5px;white-space:normal;overflow-wrap:anywhere}
         /* 【本次修改：2026-11-26】已导入语音列表固定高度、内部滑动，避免上千条语音撑长设置页。 */
@@ -4090,7 +4100,8 @@
 
                 <!-- 字卡设置 -->
                 <div class="setting-section">
-                    <h3>字卡设置</h3>
+                    <!-- 【本次修改：原列表尺寸保持不变，增加同步序号、总数和手动查看所有】 -->
+                    <div class="phrase-title-row"><h3>字卡设置</h3><div class="phrase-list-meta"><span class="phrase-count-label" id="phraseCountLabel">共 0 张字卡</span><button type="button" class="phrase-view-all" id="phraseViewAllBtn" hidden>查看所有</button></div></div>
                     <div class="add-item">
                         <input type="text" class="glass-input" id="newPhrase" placeholder="点击输入字卡（支持批量添加）" readonly>
                         <button class="capsule-btn" id="morePhraseBtn">更多</button>
@@ -4166,7 +4177,7 @@
                 <div class="voice-scope-title" id="voiceScopeSummary"></div>
                 <!-- 【本次修复：不再误选 1090 张全部字卡；按钮严格按照本次 MP3 条数选前 N 张未绑定字卡】 -->
                 <div class="voice-actions"><button type="button" class="voice-minor-btn" id="voiceSelectAllUnbound">按 音频数量自动选卡</button><button type="button" class="voice-minor-btn" id="voiceClearScope">清空选择</button></div>
-                <input type="search" class="voice-field" id="voiceScopeFilter" placeholder="搜索本次要绑定的中文字卡">
+                <input type="search" class="voice-field" id="voiceScopeFilter" placeholder="搜索中文字卡内容或序号（如 04）">
                 <div class="voice-muted" id="voiceScopeCount"></div>
                 <div class="voice-scope-list" id="voiceScopeList"></div>
                 <!-- 【本次修复：上千张字卡按需显示，搜索结果及后续字卡也可以逐步查看】 -->
@@ -4184,7 +4195,7 @@
             </div>
             <div class="voice-panel-section" id="voiceSearchPanel" hidden>
               <h3>移动到指定中文字卡</h3>
-              <input id="voiceTargetSearch" type="search" class="voice-field" placeholder="输入中文字卡内容或关键词搜索">
+              <input id="voiceTargetSearch" type="search" class="voice-field" placeholder="输入字卡序号（如 04）或中文关键词搜索">
               <div class="voice-muted" id="voiceTargetChosen">请搜索并选择一张中文字卡</div>
               <div class="voice-target-list" id="voiceTargetResults"></div>
               <div class="voice-actions"><button class="voice-small-btn" id="voiceTargetApply" disabled type="button">移动到这张字卡</button><button class="voice-minor-btn" id="voiceTargetCancel" type="button">取消</button></div>
@@ -4198,11 +4209,11 @@
               <input type="file" accept=".mp3,.m4a,audio/mpeg,audio/mp4" id="voiceReplaceFile" hidden>
             </div>
             <div class="voice-panel-section">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><h3>已导入语音</h3><span class="voice-muted" id="voiceTotal">0 条语音</span></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><h3>已导入语音</h3><div style="display:flex;align-items:center;gap:9px"><span class="voice-muted" id="voiceTotal">0 条语音</span><button type="button" class="voice-view-all" id="voiceViewAllBtn" hidden>查看所有</button></div></div>
               <!-- 【本次新增】一键删除当前角色语音库内的全部已导入音频。 -->
               <div class="voice-actions"><button type="button" class="voice-delete-all-btn" id="voiceDeleteAllBtn">一键删除所有已导入的语音</button></div>
-              <input type="search" class="voice-field" id="voiceLibraryFilter" placeholder="搜索 音频文件名或当前绑定的中文字卡">
-              <div class="voice-muted">文件名在上；下面的“已绑定”文字显示目前的绑定关系。调整后这里会直接更新。</div>
+              <input type="search" class="voice-field" id="voiceLibraryFilter" placeholder="搜索字卡序号（如 4 / 04 / #04）、中文或文件名">
+              <div class="voice-muted">按字卡顺序编号；文件名保持不变，下面显示当前绑定。输入 04 可直接查看第 04 张是否有音频。</div>
               <!-- 【本次修改：2026-11-26】语音列表固定高度，向下滑动自动加载后续字卡顺序的语音。 -->
               <div id="voiceLibraryList" class="voice-library-scroll"></div><div id="voiceLibraryEmpty" class="voice-muted">还没有导入语音</div>
               <button type="button" class="voice-minor-btn" id="voiceMoreRows" hidden>加载更多语音</button>
@@ -4241,7 +4252,7 @@
                 <!-- 搜索字卡区域 -->
                 <div class="phrase-search-section">
                     <div class="phrase-search-input-container">
-                        <input type="text" class="phrase-search-input" id="phraseSearchInput" placeholder="输入关键词搜索字卡">
+                        <input type="text" class="phrase-search-input" id="phraseSearchInput" placeholder="输入序号（如 04）或关键词搜索字卡">
                         <button class="phrase-search-btn" id="searchPhraseBtn">搜索</button>
                     </div>
                     <div class="search-results-title">相关字卡预览</div>
@@ -4393,7 +4404,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         let voiceDraftInitial = false;
         // 【本次修复：范围选择支持分批查看；选卡数量不受可见行数限制】
         let voiceScopeVisibleCount = 65;
-        let voiceLibraryVisibleCount = 45;
+        // 【本次修改：语音库默认 100 条，滚到底再增加 100；查看所有由用户主动开启】
+        let voiceLibraryVisibleCount = 100;
+        let voiceLibraryShowAll = false;
         let voicePreviewVisibleCount = 40;
         let voiceActiveTrackId = null;
         let voiceTargetMode = null;
@@ -4425,6 +4438,19 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         function voiceMakeId() {
             return (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function')
                 ? crypto.randomUUID() : 'catt-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+        }
+        // 【本次修改：显示序号仅由字卡数组的当前索引计算；不是绑定键。输入 4、04、#04、字卡4、第四张都按单个序号精确定位。】
+        function cattPhraseNumber(index) { return String(index + 1).padStart(2, '0'); }
+        function cattParsePhraseNumber(query) {
+            const key = String(query || '').trim();
+            const match = key.match(/^(?:(?:字卡|第)\s*)?#?\s*(\d+)\s*(?:张|号)?$/);
+            if (!match) return null;
+            const number = Number(match[1]);
+            return Number.isSafeInteger(number) && number > 0 ? number : null;
+        }
+        function cattMatchesPhraseQuery(text, index, query) {
+            const number = cattParsePhraseNumber(query);
+            return number !== null ? index + 1 === number : text.toLowerCase().includes(String(query || '').toLowerCase());
         }
         function voiceEnsurePhraseIds(friend) {
             if (!friend || !friend.settings) return false;
@@ -4600,6 +4626,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             }).catch(err => { console.error(err); if (generation === voicePreviewGeneration) voiceStatus('音频读取失败：' + err.message, true); });
         }
         async function voiceOpenPanel() {
+            // 【本次修改：再次进入语音库默认分批显示，避免一次生成上千个节点】
+            voiceLibraryVisibleCount = 100;
+            voiceLibraryShowAll = false;
             const friend = getCurrentFriend();
             if (voiceEnsurePhraseIds(friend)) await saveData();
             voiceEl('voicePanel').classList.add('active');
@@ -4631,37 +4660,59 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                 voiceRenderLibrary();
             } catch (err) { voiceStatus('无法读取语音库：' + err.message, true); }
         }
-        function voiceRenderLibrary() {
-            const text = voiceEl('voiceLibraryFilter').value.trim().toLowerCase();
+        // 【本次修改：按字卡编号精确查询，未绑定也显示占位；文件名查询仍保留】
+        function voiceLibraryMatches() {
+            const key = voiceEl('voiceLibraryFilter').value.trim().toLowerCase();
             const friend = getCurrentFriend();
-            const phraseOrder = new Map((friend?.settings?.phraseIds || []).map((id, index) => [id, index + 1]));
-            // 【本次修改：2026-11-26】中文、原始文件名及“字卡123”均可查找；序号对应字卡原始顺序。
-            const list = voiceRows.filter(v => {
-                const number = phraseOrder.get(v.phraseId);
-                return v.filename.toLowerCase().includes(text) ||
-                    (v.phraseId && voicePhraseText(v.phraseId).toLowerCase().includes(text)) ||
-                    (number !== undefined && (`字卡${number}`.includes(text) || `#${number}` === text));
-            });
+            const ids = friend?.settings?.phraseIds || [];
+            const number = cattParsePhraseNumber(key);
+            if (number !== null) {
+                if (number > ids.length) return [];
+                const phraseId = ids[number - 1];
+                const matched = voiceRows.filter(item => item.phraseId === phraseId);
+                return matched.length ? matched.map(item => ({ item, phraseIndex: number - 1 }))
+                    : [{ item: null, phraseIndex: number - 1 }];
+            }
+            const order = new Map(ids.map((id, i) => [id, i]));
+            return voiceRows.filter(item => !key || item.filename.toLowerCase().includes(key) ||
+                (item.phraseId && voicePhraseText(item.phraseId).toLowerCase().includes(key)) ||
+                (order.has(item.phraseId) && `字卡${order.get(item.phraseId) + 1}`.includes(key)))
+                .map(item => ({ item, phraseIndex: order.has(item.phraseId) ? order.get(item.phraseId) : -1 }));
+        }
+        function voiceRenderLibrary() {
+            const list = voiceLibraryMatches();
             const section = voiceEl('voiceLibraryList');
             const oldScrollTop = section.scrollTop;
             section.innerHTML = '';
             const fragment = document.createDocumentFragment();
-            list.slice(0, voiceLibraryVisibleCount).forEach(item => {
+            const maxRows = voiceLibraryShowAll ? list.length : voiceLibraryVisibleCount;
+            list.slice(0, maxRows).forEach(({ item, phraseIndex }) => {
                 const row = document.createElement('div'); row.className = 'voice-track-card';
-                const number = phraseOrder.get(item.phraseId);
-                const binding = number === undefined ? '未绑定' : `已绑定：第${number}张 · ${voiceEscape(voicePhraseText(item.phraseId))}`;
-                // 【本次修改：2026-11-26】保留 MP3 原始文件名作为主标题，中文下方标注真实字卡序号。
-                row.innerHTML = `<div class="voice-track-main"><div class="voice-track-name">${voiceEscape(item.filename)}</div><div class="voice-track-binding">${binding}</div></div><button type="button" class="voice-minor-btn voice-preview-btn">试听</button><button type="button" class="voice-minor-btn voice-manage-btn">调整</button><button type="button" class="voice-delete-btn voice-delete-one-btn">删除</button>`;
-                row.querySelector('.voice-preview-btn').addEventListener('click', () => voicePreviewPlay(() => voiceReadTrack(item.id), 'stored:' + item.id, item.filename));
-                row.querySelector('.voice-manage-btn').addEventListener('click', () => voiceSelectSaved(item.id));
-                row.querySelector('.voice-delete-one-btn').addEventListener('click', () => voiceDeleteSavedTrack(item.id));
+                const label = phraseIndex >= 0 ? cattPhraseNumber(phraseIndex) : '—';
+                if (!item) {
+                    // 【本次修改：即使第 N 张没有绑定，也能通过 N 搜索看见明确的未绑定状态】
+                    const phrase = getCurrentFriend().settings.phrases[phraseIndex];
+                    row.innerHTML = `<div class="voice-track-phrase-number">${label}</div><div class="voice-track-main"><div class="voice-track-name">${voiceEscape(phrase)}</div><div class="voice-track-binding">未绑定音频（可在上方导入并按序号选卡）</div></div>`;
+                } else {
+                    const binding = phraseIndex < 0 ? '未绑定' : `已绑定：第${label}张 · ${voiceEscape(voicePhraseText(item.phraseId))}`;
+                    // 文件名依旧是主标题，左侧的编号与字卡编号一一对应。
+                    row.innerHTML = `<div class="voice-track-phrase-number">${label}</div><div class="voice-track-main"><div class="voice-track-name">${voiceEscape(item.filename)}</div><div class="voice-track-binding">${binding}</div></div><button type="button" class="voice-minor-btn voice-preview-btn">试听</button><button type="button" class="voice-minor-btn voice-manage-btn">调整</button><button type="button" class="voice-delete-btn voice-delete-one-btn">删除</button>`;
+                    row.querySelector('.voice-preview-btn').addEventListener('click', () => voicePreviewPlay(() => voiceReadTrack(item.id), 'stored:' + item.id, item.filename));
+                    row.querySelector('.voice-manage-btn').addEventListener('click', () => voiceSelectSaved(item.id));
+                    row.querySelector('.voice-delete-one-btn').addEventListener('click', () => voiceDeleteSavedTrack(item.id));
+                }
                 fragment.appendChild(row);
             });
             section.appendChild(fragment);
             section.scrollTop = oldScrollTop;
-            // 【本次修改：2026-11-26】不再用“加载更多”按钮；滑动到底会自动递增显示条数。
+            // 保留原加载更多按钮的隐藏规则；只显示小型「查看所有」入口。
             voiceEl('voiceMoreRows').hidden = true;
+            const allBtn = voiceEl('voiceViewAllBtn');
+            allBtn.hidden = list.length <= 100;
+            allBtn.textContent = voiceLibraryShowAll ? '收起' : '查看所有';
             voiceEl('voiceLibraryEmpty').hidden = list.length > 0;
+            voiceEl('voiceLibraryEmpty').textContent = voiceEl('voiceLibraryFilter').value.trim()
+                ? '未找到对应的字卡序号或语音' : '还没有导入语音';
             if (voiceActiveTrackId) voiceRenderActive();
         }
         // 【本次新增】单条删除：同步删除音频 Blob 与绑定元数据，删除后字卡自然恢复未绑定状态。
@@ -4711,7 +4762,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             const item = voiceRows.find(v => v.id === voiceActiveTrackId);
             if (!item) { voiceEl('voiceManageSection').hidden = true; voiceActiveTrackId = null; return; }
             voiceEl('voiceActiveName').textContent = item.filename;
-            voiceEl('voiceActiveBinding').textContent = item.phraseId ? `已绑定：${voicePhraseText(item.phraseId)}` : '未绑定';
+            const order = getCurrentFriend().settings.phraseIds.indexOf(item.phraseId);
+            voiceEl('voiceActiveBinding').textContent = order >= 0
+                ? `已绑定：第${cattPhraseNumber(order)}张 · ${voicePhraseText(item.phraseId)}` : '未绑定';
         }
         // 【本次修改：MP3/M4A 双格式】可混合导入多个 ZIP、MP3、M4A；仍只自动选择前 N 张未绑定字卡。
         // N = 全部 ZIP 内音频总数 + 直接选择的音频总数。
@@ -4807,14 +4860,14 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             const occupied = new Set(voiceRows.map(v => v.phraseId).filter(Boolean));
             friend.settings.phrases.forEach((phrase, i) => {
                 const id = friend.settings.phraseIds[i];
-                if (filter && !phrase.includes(filter)) return;
-                rows.push({ text: phrase, id, occupied: occupied.has(id) });
+                if (filter && !cattMatchesPhraseQuery(phrase, i, filter)) return;
+                rows.push({ text: phrase, id, index: i, occupied: occupied.has(id) });
             });
             const container = voiceEl('voiceScopeList'); container.innerHTML = '';
             rows.slice(0, voiceScopeVisibleCount).forEach(item => {
                 const label = document.createElement('label'); label.className = 'voice-scope-option';
                 const check = document.createElement('input'); check.type = 'checkbox'; check.checked = voiceDraftSelectedIds.has(item.id); check.disabled = item.occupied;
-                const text = document.createElement('span'); text.textContent = item.text;
+                const text = document.createElement('span'); text.textContent = `${cattPhraseNumber(item.index)} · ${item.text}`;
                 check.addEventListener('change', () => {
                     if (check.checked) voiceDraftSelectedIds.add(item.id);
                     else voiceDraftSelectedIds.delete(item.id);
@@ -4853,7 +4906,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             visible.slice(0, voicePreviewVisibleCount).forEach(({ fileIndex, position }) => {
                 const source = voiceDraftFiles[fileIndex];
                 const row = document.createElement('div'); row.className = 'voice-track-card';
-                row.innerHTML = `<div class="voice-track-main"><div class="voice-track-name">${voiceEscape(source.name)}</div><div class="voice-track-binding">将绑定：${voiceEscape(voicePhraseText(ids[position]))}</div></div><button class="voice-minor-btn voice-preview-btn" type="button">试听</button><button class="voice-minor-btn voice-move-btn" type="button">调整</button>`;
+                const phraseIndex = getCurrentFriend().settings.phraseIds.indexOf(ids[position]);
+                row.innerHTML = `<div class="voice-track-main"><div class="voice-track-name">${voiceEscape(source.name)}</div><div class="voice-track-binding">将绑定：第${cattPhraseNumber(phraseIndex)}张 · ${voiceEscape(voicePhraseText(ids[position]))}</div></div><button class="voice-minor-btn voice-preview-btn" type="button">试听</button><button class="voice-minor-btn voice-move-btn" type="button">调整</button>`;
                 row.querySelector('.voice-preview-btn').onclick = () => voicePreviewPlay(() => source.getBlob(), 'draft:' + fileIndex + ':' + source.name, source.name);
                 row.querySelector('.voice-move-btn').onclick = () => voiceOpenTarget('draft', position);
                 frag.append(row);
@@ -4878,12 +4932,12 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             friend.settings.phrases.forEach((text, i) => {
                 const id = friend.settings.phraseIds[i];
                 if (voiceTargetMode === 'draft' && !voiceDraftSelectedIds.has(id)) return;
-                if (key && !text.includes(key)) return;
+                if (key && !cattMatchesPhraseQuery(text, i, key)) return;
                 if (++count > 55) return;
-                const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'voice-target-option'; btn.textContent = text;
+                const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'voice-target-option'; btn.textContent = `${cattPhraseNumber(i)} · ${text}`;
                 btn.addEventListener('click', () => {
                     voiceTargetSelectedId = id;
-                    voiceEl('voiceTargetChosen').textContent = `目标字卡：${text}`;
+                    voiceEl('voiceTargetChosen').textContent = `目标字卡：第${cattPhraseNumber(i)}张 · ${text}`;
                     voiceEl('voiceTargetApply').disabled = false;
                     area.querySelectorAll('button').forEach(b => b.classList.toggle('selected', b === btn));
                 });
@@ -5005,28 +5059,25 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         voiceEl('voiceTargetCancel').addEventListener('click', () => { voiceTargetMode = null; voiceEl('voiceSearchPanel').hidden = true; });
         voiceEl('voiceCommitBtn').addEventListener('click', voiceCommitDraft);
         voiceEl('voicePreviewFilter').addEventListener('input', () => { voicePreviewVisibleCount = 40; voiceRenderDraftPreview(); });
-        // 【本次修改：2026-11-26】搜索时回到列表顶部；列表到底时自动展示后面 45 条，手机可持续滑动。
+        // 【本次修改：语音库每批 100 条，滚动到底追加 100 条；查看所有一次展示全部】
         voiceEl('voiceLibraryFilter').addEventListener('input', () => {
-            voiceLibraryVisibleCount = 45;
+            voiceLibraryVisibleCount = 100;
+            voiceLibraryShowAll = false;
             voiceEl('voiceLibraryList').scrollTop = 0;
             voiceRenderLibrary();
         });
         voiceEl('voiceLibraryList').addEventListener('scroll', () => {
             const section = voiceEl('voiceLibraryList');
-            if (section.scrollHeight - section.scrollTop - section.clientHeight > 110) return;
-            const text = voiceEl('voiceLibraryFilter').value.trim().toLowerCase();
-            const friend = getCurrentFriend();
-            const phraseOrder = new Map((friend?.settings?.phraseIds || []).map((id, index) => [id, index + 1]));
-            const matchingCount = voiceRows.filter(v => {
-                const number = phraseOrder.get(v.phraseId);
-                return v.filename.toLowerCase().includes(text) ||
-                    (v.phraseId && voicePhraseText(v.phraseId).toLowerCase().includes(text)) ||
-                    (number !== undefined && (`字卡${number}`.includes(text) || `#${number}` === text));
-            }).length;
-            if (voiceLibraryVisibleCount >= matchingCount) return;
-            voiceLibraryVisibleCount += 45;
+            if (voiceLibraryShowAll || section.scrollHeight - section.scrollTop - section.clientHeight > 35) return;
+            if (voiceLibraryVisibleCount >= voiceLibraryMatches().length) return;
+            voiceLibraryVisibleCount += 100;
             voiceRenderLibrary();
         }, { passive: true });
+        voiceEl('voiceViewAllBtn').addEventListener('click', () => {
+            voiceLibraryShowAll = !voiceLibraryShowAll;
+            if (!voiceLibraryShowAll) { voiceLibraryVisibleCount = 100; voiceEl('voiceLibraryList').scrollTop = 0; }
+            voiceRenderLibrary();
+        });
         // 【本次新增】绑定“一键删除所有已导入语音”按钮。
         voiceEl('voiceDeleteAllBtn').addEventListener('click', voiceDeleteAllSavedTracks);
         voiceEl('voiceMorePreview').addEventListener('click', () => { voicePreviewVisibleCount += 40; voiceRenderDraftPreview(); });
@@ -5272,6 +5323,59 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         const newPhrase = document.getElementById('newPhrase');
         const morePhraseBtn = document.getElementById('morePhraseBtn');
         const phraseList = document.getElementById('phraseList');
+        // 【本次修改：字卡库按 100 条分批；编号由数组当前顺序计算，绝不写入中文字卡正文】
+        const phraseCountLabel = document.getElementById('phraseCountLabel');
+        const phraseViewAllBtn = document.getElementById('phraseViewAllBtn');
+        let phraseListVisibleCount = 100;
+        let phraseListShowAll = false;
+        let phraseListFriendId = null;
+        function renderPhraseList(friend) {
+            if (phraseListFriendId !== friend.id) {
+                phraseListFriendId = friend.id;
+                phraseListVisibleCount = 100;
+                phraseListShowAll = false;
+                phraseList.scrollTop = 0;
+            }
+            const phrases = friend.settings.phrases;
+            phraseCountLabel.textContent = `共 ${phrases.length} 张字卡`;
+            phraseViewAllBtn.hidden = phrases.length <= 100;
+            phraseViewAllBtn.textContent = phraseListShowAll ? '收起' : '查看所有';
+            const oldScrollTop = phraseList.scrollTop;
+            const count = phraseListShowAll ? phrases.length : Math.min(phraseListVisibleCount, phrases.length);
+            const fragment = document.createDocumentFragment();
+            for (let index = 0; index < count; index++) {
+                const phraseCard = document.createElement('div');
+                phraseCard.className = 'phrase-card';
+                // 与旧列表相同结构、样式和按钮，只增加序号标记；保留原真实 index。
+                const number = document.createElement('span');
+                number.className = 'phrase-index-label';
+                number.textContent = cattPhraseNumber(index);
+                const body = document.createElement('div');
+                body.className = 'phrase-text';
+                body.textContent = phrases[index];
+                const actions = document.createElement('div'); actions.className = 'phrase-actions';
+                const edit = document.createElement('button'); edit.className = 'phrase-edit-btn';
+                edit.dataset.index = index; edit.dataset.type = 'phrase'; edit.textContent = '编辑';
+                const remove = document.createElement('button'); remove.className = 'phrase-delete-btn';
+                remove.dataset.index = index; remove.dataset.type = 'phrase'; remove.textContent = '删除';
+                actions.append(edit, remove); phraseCard.append(number, body, actions);
+                fragment.appendChild(phraseCard);
+            }
+            phraseList.replaceChildren(fragment);
+            phraseList.scrollTop = oldScrollTop;
+        }
+        phraseList.addEventListener('scroll', () => {
+            if (phraseListShowAll || phraseList.scrollHeight - phraseList.scrollTop - phraseList.clientHeight > 30) return;
+            const friend = getCurrentFriend();
+            if (!friend || phraseListVisibleCount >= friend.settings.phrases.length) return;
+            phraseListVisibleCount += 100;
+            renderPhraseList(friend);
+        }, { passive: true });
+        phraseViewAllBtn.addEventListener('click', () => {
+            phraseListShowAll = !phraseListShowAll;
+            if (!phraseListShowAll) { phraseListVisibleCount = 100; phraseList.scrollTop = 0; }
+            renderPhraseList(getCurrentFriend());
+        });
         const stickerFile = document.getElementById('stickerFile');
         const stickerList = document.getElementById('stickerList');
         const userStickerFile = document.getElementById('userStickerFile');
@@ -6298,20 +6402,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             lightThemeBtn.classList.toggle('active', currentFriend.theme === 'light');
             darkThemeBtn.classList.toggle('active', currentFriend.theme === 'dark');
 
-            // 渲染字卡列表
-            phraseList.innerHTML = '';
-            currentFriend.settings.phrases.forEach((phrase, index) => {
-                const phraseCard = document.createElement('div');
-                phraseCard.className = 'phrase-card';
-                phraseCard.innerHTML = `
-                    <div class="phrase-text">${phrase}</div>
-                    <div class="phrase-actions">
-                        <button class="phrase-edit-btn" data-index="${index}" data-type="phrase">编辑</button>
-                        <button class="phrase-delete-btn" data-index="${index}" data-type="phrase">删除</button>
-                    </div>
-                `;
-                phraseList.appendChild(phraseCard);
-            });
+            // 【本次修改：仅显示前 100 张字卡，向下滑动续载，保留原列表 150px 高度】
+            renderPhraseList(currentFriend);
 
             // 渲染表情包列表
             stickerList.innerHTML = '';
@@ -6637,8 +6729,11 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         }
 
         // 执行任务（串行发送消息）
+        // 【本次修改：独立引用思考时间】每条先抽字卡/表情包，再单独等待4-5秒模拟考虑是否引用。
+        // 【本次修改：时间独立叠加】同轮相邻消息原有3-13秒思考间隔完整保留；其后再额外等待4-5秒。
+        // 真正引用判定、引用目标抽取均在4-5秒结束后、当前消息发送前执行。
         function executeTaskWithReplies(friendId, replies, messageIndex, taskGeneration) {
-            // 【本次修改：通话中或旧任务代次失效时，不再向普通聊天窗口输出】
+            // 【原有规则保留：通话中或旧任务代次失效时，不再向普通聊天窗口输出】
             if ((simCallActive && simCallFriendId === friendId) ||
                 taskGeneration !== (replyQueueGeneration[friendId] || 0)) {
                 isProcessingQueues[friendId] = false;
@@ -6650,54 +6745,21 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                 if (replyTaskQueues[friendId] && replyTaskQueues[friendId].length > 0) {
                     replyTaskQueues[friendId].shift();
                 }
-
-                // 继续处理下一个任务
                 processReplyTaskQueue(friendId);
                 return;
             }
 
             const reply = replies[messageIndex];
 
-            // 【本次修改：2026-11-26】每条消息模拟延迟结束、实际发送前，随机决定引用/不引用，不再写死20%引用概率。
-            let shouldQuote = false;
-            let quoteMessage = null;
-            if (friend.settings.enableQuoteReply && Math.floor(Math.random() * 2) === 1) {
-                shouldQuote = true;
-
-                // 【本次修改：2026-11-26】引用候选双方各最近15条；双方都有时仍先随机决定引用哪一方。
-                const recentUserMessages = friend.messages.filter(m =>
-                    m.sender === 'user' && m.type !== 'call_event' && m.type !== 'recall_event'
-                ).slice(-15);
-                const recentBotMessages = friend.messages.filter(m =>
-                    m.sender === 'bot' && m.type !== 'call_event' && m.type !== 'recall_event'
-                ).slice(-15);
-
-                let quotePool = [];
-                if (recentUserMessages.length > 0 && recentBotMessages.length > 0) {
-                    quotePool = Math.random() < 0.5 ? recentUserMessages : recentBotMessages;
-                } else {
-                    quotePool = recentUserMessages.length > 0 ? recentUserMessages : recentBotMessages;
-                }
-
-                if (quotePool.length > 0) {
-                    quoteMessage = quotePool[Math.floor(Math.random() * quotePool.length)];
-                }
-            }
-
-            // 【本次修改：仅改变引用判定时机；引用数据结构和显示规则不变】
-            if (quoteMessage && shouldQuote) {
-                reply.quote = quoteMessage.content;
-                reply.quoteType = quoteMessage.type;
-                reply.quoteSender = quoteMessage.sender === 'user' ? appData.userName : friend.name;
-                reply.quoteTargetTimestamp = quoteMessage.timestamp;
-            }
-
-            // 【本次修改：字卡与表情包合并为一个等权候选池，每张内容等概率、独立放回抽取】
+            // 【本次修改：第1步】当前这一条先从字卡和表情包统一池中放回抽取正文。
+            // 本次只抽当前条，不预先抽取本轮后续消息。
             const phraseCount = friend.settings.phrases.length;
             const stickerCount = friend.settings.stickers.length;
             if (phraseCount + stickerCount === 0) {
-                // 【本次修改：等待期间候选内容全部删空，仍按原逻辑安全结束任务】
-                replyTaskQueues[friendId].shift();
+                // 【原有规则保留：等待期间候选内容全部删空，安全结束任务】
+                if (replyTaskQueues[friendId] && replyTaskQueues[friendId].length > 0) {
+                    replyTaskQueues[friendId].shift();
+                }
                 processReplyTaskQueue(friendId);
                 return;
             }
@@ -6707,42 +6769,77 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                 ? friend.settings.phrases[randomIndex]
                 : friend.settings.stickers[randomIndex - phraseCount];
 
-            // 添加时间戳
-            reply.timestamp = Date.now();
+            // 【本次修改：第2步】额外独立等待4-5秒，模拟角色考虑这一条是否需要引用；不抵扣3-13秒思考间隔。
+            const quoteThinkingDelay = Math.floor(Math.random() * 1001) + 4000;
+            setTimeout(() => {
+                // 等待期间可能挂断/切换到通话/删除好友，发送前再次验证当前任务有效性。
+                if ((simCallActive && simCallFriendId === friendId) ||
+                    taskGeneration !== (replyQueueGeneration[friendId] || 0) ||
+                    !appData.friends[friendId] ||
+                    !replyTaskQueues[friendId] ||
+                    replyTaskQueues[friendId].length === 0) {
+                    isProcessingQueues[friendId] = false;
+                    return;
+                }
+                const currentFriend = appData.friends[friendId];
 
-            // 添加到消息记录
-            friend.messages.push(reply);
+                // 【本次修改：第3步】准备时间结束后、真正发送前，独立随机判断是否引用。
+                // 每条都重新判定；开启引用时50%引用、50%不引用。
+                let quoteMessage = null;
+                if (currentFriend.settings.enableQuoteReply && Math.floor(Math.random() * 2) === 1) {
+                    // 【原有规则保留】引用双方各最近15条，双方都有时先等概率选择一方。
+                    const recentUserMessages = currentFriend.messages.filter(m =>
+                        m.sender === 'user' && m.type !== 'call_event' && m.type !== 'recall_event'
+                    ).slice(-15);
+                    const recentBotMessages = currentFriend.messages.filter(m =>
+                        m.sender === 'bot' && m.type !== 'call_event' && m.type !== 'recall_event'
+                    ).slice(-15);
 
-            // 保存消息到IndexedDB
-            saveData();
-
-            // 如果当前查看的是这个好友的聊天，则更新聊天界面
-            if (appData.currentFriendId === friendId) {
-                addMessageToChat(reply);
-            } else {
-                // 如果不是当前好友，增加未读计数
-                friend.unreadCount++;
-                renderFriendsList();
-            }
-
-            // 【本次修改：同轮相邻消息随机等待3-13秒；等待结束后才抽取下一条字卡与引用。】
-            if (messageIndex < replies.length - 1) {
-                const nextDelay = Math.floor(Math.random() * 10001) + 3000; // 3-13秒
-                setTimeout(() => {
-                    executeTaskWithReplies(friendId, replies, messageIndex + 1, taskGeneration);
-                }, nextDelay);
-            } else {
-                // 这是最后一条消息，任务完成
-                setTimeout(() => {
-                    // 从队列中移除任务
-                    if (replyTaskQueues[friendId] && replyTaskQueues[friendId].length > 0) {
-                        replyTaskQueues[friendId].shift();
+                    let quotePool = [];
+                    if (recentUserMessages.length > 0 && recentBotMessages.length > 0) {
+                        quotePool = Math.random() < 0.5 ? recentUserMessages : recentBotMessages;
+                    } else {
+                        quotePool = recentUserMessages.length > 0 ? recentUserMessages : recentBotMessages;
                     }
+                    if (quotePool.length > 0) {
+                        // 【原有规则保留】候选放回抽取，同一目标以后仍可再次引用。
+                        quoteMessage = quotePool[Math.floor(Math.random() * quotePool.length)];
+                    }
+                }
+                if (quoteMessage) {
+                    reply.quote = quoteMessage.content;
+                    reply.quoteType = quoteMessage.type;
+                    reply.quoteSender = quoteMessage.sender === 'user' ? appData.userName : currentFriend.name;
+                    reply.quoteTargetTimestamp = quoteMessage.timestamp;
+                }
 
-                    // 继续处理下一个任务
-                    processReplyTaskQueue(friendId);
-                }, 1000);
-            }
+                // 【本次修改：第4步】引用判定完毕立即发送，时间戳取真实发送时间。
+                reply.timestamp = Date.now();
+                currentFriend.messages.push(reply);
+                saveData();
+                if (appData.currentFriendId === friendId) {
+                    addMessageToChat(reply);
+                } else {
+                    currentFriend.unreadCount++;
+                    renderFriendsList();
+                }
+
+                if (messageIndex < replies.length - 1) {
+                    // 【本次修改：时间独立叠加】同轮先完整等待3-13秒，再抽下一条内容并单独等待4-5秒引用思考时间。
+                    const nextDelay = Math.floor(Math.random() * 10001) + 3000;
+                    setTimeout(() => {
+                        executeTaskWithReplies(friendId, replies, messageIndex + 1, taskGeneration);
+                    }, nextDelay);
+                } else {
+                    // 【原有规则保留】最后一条发送后，收尾1秒，再处理下一任务。
+                    setTimeout(() => {
+                        if (replyTaskQueues[friendId] && replyTaskQueues[friendId].length > 0) {
+                            replyTaskQueues[friendId].shift();
+                        }
+                        processReplyTaskQueue(friendId);
+                    }, 1000);
+                }
+            }, quoteThinkingDelay);
         }
 
         //发送消息。
@@ -7355,19 +7452,27 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             }
         }
 
-        // 搜索字卡
+        // 【本次修改：关键词与字卡序号均可定位，搜索结果也按 100 条分批】
+        let phraseSearchVisibleCount = 100;
+        let phraseSearchLastKeyword = null;
         function searchPhrases(keyword) {
             const currentFriend = getCurrentFriend();
             const phrases = currentFriend.settings.phrases;
 
-            if (!keyword.trim()) {
-                phraseSearchResults.innerHTML = '<div class="no-results">请输入搜索关键词</div>';
+            const query = String(keyword || '').trim();
+            if (phraseSearchLastKeyword !== query) {
+                phraseSearchVisibleCount = 100;
+                phraseSearchLastKeyword = query;
+                phraseSearchResults.scrollTop = 0;
+            }
+            if (!query) {
+                phraseSearchResults.innerHTML = '<div class="no-results">请输入搜索关键词或序号</div>';
                 return;
             }
 
-            // 【本次新增：搜索结果保留真实索引；重复文字字卡也不会误编辑第一张】
+            // 与语音库相同的精确数字编号；其他输入保留中文字卡关键词搜索。
             const searchResults = phrases.map((phrase, index) => ({ phrase, index })).filter(item =>
-                item.phrase.toLowerCase().includes(keyword.toLowerCase())
+                cattMatchesPhraseQuery(item.phrase, item.index, query)
             );
 
             phraseSearchResults.innerHTML = '';
@@ -7377,12 +7482,13 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                 return;
             }
 
-            searchResults.forEach(({ phrase, index: originalIndex }) => {
+            const savedScrollTop = phraseSearchResults.scrollTop;
+            searchResults.slice(0, phraseSearchVisibleCount).forEach(({ phrase, index: originalIndex }) => {
 
                 const resultItem = document.createElement('div');
                 resultItem.className = 'phrase-search-result-item';
                 resultItem.innerHTML = `
-                    <div class="phrase-search-result-text">${phrase}</div>
+                    <div class="phrase-search-result-text"><span class="phrase-index-label">${cattPhraseNumber(originalIndex)}</span>${voiceEscape(phrase)}</div>
                     <div class="phrase-search-result-actions">
                         <button class="phrase-search-edit-btn" data-index="${originalIndex}">编辑</button>
                         <button class="phrase-search-delete-btn" data-index="${originalIndex}">删除</button>
@@ -7390,6 +7496,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                 `;
                 phraseSearchResults.appendChild(resultItem);
             });
+            phraseSearchResults.scrollTop = savedScrollTop;
 
             // 添加搜索结果的事件监听
             document.querySelectorAll('.phrase-search-edit-btn').forEach(btn => {
@@ -7428,6 +7535,18 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                 });
             });
         }
+
+        // 【本次修改：大量搜索结果同样在原固定高度框内每次续载 100 条】
+        phraseSearchResults.addEventListener('scroll', () => {
+            if (phraseSearchResults.scrollHeight - phraseSearchResults.scrollTop - phraseSearchResults.clientHeight > 30) return;
+            const query = (phraseSearchInput.value || '').trim();
+            if (!query) return;
+            const friend = getCurrentFriend();
+            const total = friend.settings.phrases.reduce((n, phrase, i) => n + (cattMatchesPhraseQuery(phrase, i, query) ? 1 : 0), 0);
+            if (phraseSearchVisibleCount >= total) return;
+            phraseSearchVisibleCount += 100;
+            searchPhrases(query);
+        }, { passive: true });
 
         // 事件监听
         sendBtn.addEventListener('click', async () => {
