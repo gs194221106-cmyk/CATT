@@ -1978,13 +1978,13 @@
         }
 
         .confirm-yes {
-            background-color: #ff6b6b;
+            background-color: #000000;
             color: white;
         }
 
         .confirm-no {
-            background-color: var(--wechat-gray);
-            color: var(--wechat-text);
+            background-color: #000000;
+            color: white;
         }
 
         .loading-overlay {
@@ -6730,7 +6730,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
         // 执行任务（串行发送消息）
         // 【本次修改：独立引用思考时间】每条先抽字卡/表情包，再单独等待4-5秒模拟考虑是否引用。
-        // 【本次修改：时间独立叠加】同轮相邻消息原有3-13秒思考间隔完整保留；其后再额外等待4-5秒。
+        // 【本次修改：时间独立叠加】同轮相邻消息思考间隔改为3-6秒；其后仍额外等待4-5秒。
         // 真正引用判定、引用目标抽取均在4-5秒结束后、当前消息发送前执行。
         function executeTaskWithReplies(friendId, replies, messageIndex, taskGeneration) {
             // 【原有规则保留：通话中或旧任务代次失效时，不再向普通聊天窗口输出】
@@ -6769,7 +6769,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                 ? friend.settings.phrases[randomIndex]
                 : friend.settings.stickers[randomIndex - phraseCount];
 
-            // 【本次修改：第2步】额外独立等待4-5秒，模拟角色考虑这一条是否需要引用；不抵扣3-13秒思考间隔。
+            // 【本次修改：第2步】额外独立等待4-5秒，模拟角色考虑这一条是否需要引用；不抵扣3-6秒思考间隔。
             const quoteThinkingDelay = Math.floor(Math.random() * 1001) + 4000;
             setTimeout(() => {
                 // 等待期间可能挂断/切换到通话/删除好友，发送前再次验证当前任务有效性。
@@ -6825,8 +6825,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                 }
 
                 if (messageIndex < replies.length - 1) {
-                    // 【本次修改：时间独立叠加】同轮先完整等待3-13秒，再抽下一条内容并单独等待4-5秒引用思考时间。
-                    const nextDelay = Math.floor(Math.random() * 10001) + 3000;
+                    // 【本次修改：时间独立叠加】同轮先完整等待3-6秒，再抽下一条内容并单独等待4-5秒引用思考时间。
+                    const nextDelay = Math.floor(Math.random() * 3001) + 3000;
                     setTimeout(() => {
                         executeTaskWithReplies(friendId, replies, messageIndex + 1, taskGeneration);
                     }, nextDelay);
