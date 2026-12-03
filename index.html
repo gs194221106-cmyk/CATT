@@ -6729,9 +6729,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         }
 
         // 执行任务（串行发送消息）
-        // 【本次修改：独立引用思考时间】每条先抽字卡/表情包，再单独等待4-5秒模拟考虑是否引用。
-        // 【本次修改：时间独立叠加】同轮相邻消息思考间隔改为3-6秒；其后仍额外等待4-5秒。
-        // 真正引用判定、引用目标抽取均在4-5秒结束后、当前消息发送前执行。
+        // 【本次修改：独立引用思考时间】每条先抽字卡/表情包，再单独等待1-3秒模拟考虑是否引用。
+        // 【本次修改：时间独立叠加】同轮相邻消息思考间隔保持3-6秒；其后仍额外等待1-3秒。
+        // 真正引用判定、引用目标抽取均在1-3秒结束后、当前消息发送前执行。
         function executeTaskWithReplies(friendId, replies, messageIndex, taskGeneration) {
             // 【原有规则保留：通话中或旧任务代次失效时，不再向普通聊天窗口输出】
             if ((simCallActive && simCallFriendId === friendId) ||
@@ -6769,8 +6769,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                 ? friend.settings.phrases[randomIndex]
                 : friend.settings.stickers[randomIndex - phraseCount];
 
-            // 【本次修改：第2步】额外独立等待4-5秒，模拟角色考虑这一条是否需要引用；不抵扣3-6秒思考间隔。
-            const quoteThinkingDelay = Math.floor(Math.random() * 1001) + 4000;
+            // 【本次修改：第2步】额外独立等待1-3秒，模拟角色考虑这一条是否需要引用；不抵扣3-6秒思考间隔。
+            const quoteThinkingDelay = Math.floor(Math.random() * 2001) + 1000;
             setTimeout(() => {
                 // 等待期间可能挂断/切换到通话/删除好友，发送前再次验证当前任务有效性。
                 if ((simCallActive && simCallFriendId === friendId) ||
@@ -6787,13 +6787,13 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                 // 每条都重新判定；开启引用时50%引用、50%不引用。
                 let quoteMessage = null;
                 if (currentFriend.settings.enableQuoteReply && Math.floor(Math.random() * 2) === 1) {
-                    // 【原有规则保留】引用双方各最近15条，双方都有时先等概率选择一方。
+                    // 【原有规则保留】引用双方各最近30条，双方都有时先等概率选择一方。
                     const recentUserMessages = currentFriend.messages.filter(m =>
                         m.sender === 'user' && m.type !== 'call_event' && m.type !== 'recall_event'
-                    ).slice(-15);
+                    ).slice(-30);
                     const recentBotMessages = currentFriend.messages.filter(m =>
                         m.sender === 'bot' && m.type !== 'call_event' && m.type !== 'recall_event'
-                    ).slice(-15);
+                    ).slice(-30);
 
                     let quotePool = [];
                     if (recentUserMessages.length > 0 && recentBotMessages.length > 0) {
@@ -6825,7 +6825,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                 }
 
                 if (messageIndex < replies.length - 1) {
-                    // 【本次修改：时间独立叠加】同轮先完整等待3-6秒，再抽下一条内容并单独等待4-5秒引用思考时间。
+                    // 【本次修改：时间独立叠加】同轮先完整等待3-6秒，再抽下一条内容并单独等待1-3秒引用思考时间。
                     const nextDelay = Math.floor(Math.random() * 3001) + 3000;
                     setTimeout(() => {
                         executeTaskWithReplies(friendId, replies, messageIndex + 1, taskGeneration);
