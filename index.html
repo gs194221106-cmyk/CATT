@@ -6729,9 +6729,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         }
 
         // 执行任务（串行发送消息）
-        // 【本次修改：独立引用思考时间】每条先抽字卡/表情包，再单独等待1-3秒模拟考虑是否引用。
+        // 【本次修改：先引用后抽取】每条先单独等待1-3秒模拟引用思考，再判定引用并抽取目标，最后才抽字卡/表情包。
         // 【本次修改：时间独立叠加】同轮相邻消息思考间隔保持3-6秒；其后仍额外等待1-3秒。
-        // 真正引用判定、引用目标抽取均在1-3秒结束后、当前消息发送前执行。
+        // 引用判定、引用目标与正文的抽取均在等待结束后、当前消息发送前完成；每条独立放回抽取。
         function executeTaskWithReplies(friendId, replies, messageIndex, taskGeneration) {
             // 【原有规则保留：通话中或旧任务代次失效时，不再向普通聊天窗口输出】
             if ((simCallActive && simCallFriendId === friendId) ||
@@ -6751,25 +6751,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
             const reply = replies[messageIndex];
 
-            // 【本次修改：第1步】当前这一条先从字卡和表情包统一池中放回抽取正文。
-            // 本次只抽当前条，不预先抽取本轮后续消息。
-            const phraseCount = friend.settings.phrases.length;
-            const stickerCount = friend.settings.stickers.length;
-            if (phraseCount + stickerCount === 0) {
-                // 【原有规则保留：等待期间候选内容全部删空，安全结束任务】
-                if (replyTaskQueues[friendId] && replyTaskQueues[friendId].length > 0) {
-                    replyTaskQueues[friendId].shift();
-                }
-                processReplyTaskQueue(friendId);
-                return;
-            }
-            const randomIndex = Math.floor(Math.random() * (phraseCount + stickerCount));
-            reply.type = randomIndex < phraseCount ? 'text' : 'sticker';
-            reply.content = randomIndex < phraseCount
-                ? friend.settings.phrases[randomIndex]
-                : friend.settings.stickers[randomIndex - phraseCount];
-
-            // 【本次修改：第2步】额外独立等待1-3秒，模拟角色考虑这一条是否需要引用；不抵扣3-6秒思考间隔。
+            // 【本次修改：第1步】额外独立等待1-3秒，模拟角色考虑这一条是否需要引用；不抵扣3-6秒思考间隔。
+            // 此处不预先抽取正文，等引用判定完成后再从统一池中抽取本条消息。
             const quoteThinkingDelay = Math.floor(Math.random() * 2001) + 1000;
             setTimeout(() => {
                 // 等待期间可能挂断/切换到通话/删除好友，发送前再次验证当前任务有效性。
@@ -6783,7 +6766,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                 }
                 const currentFriend = appData.friends[friendId];
 
-                // 【本次修改：第3步】准备时间结束后、真正发送前，独立随机判断是否引用。
+                // 【本次修改：第2步】引用思考结束后、真正发送前，独立随机判断是否引用。
                 // 每条都重新判定；开启引用时50%引用、50%不引用。
                 let quoteMessage = null;
                 if (currentFriend.settings.enableQuoteReply && Math.floor(Math.random() * 2) === 1) {
@@ -6813,7 +6796,24 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                     reply.quoteTargetTimestamp = quoteMessage.timestamp;
                 }
 
-                // 【本次修改：第4步】引用判定完毕立即发送，时间戳取真实发送时间。
+                // 【本次修改：第3步】引用判定与目标抽取后，才为当前这一条放回抽取正文；本轮后续消息仍未提前抽取。
+                const phraseCount = currentFriend.settings.phrases.length;
+                const stickerCount = currentFriend.settings.stickers.length;
+                if (phraseCount + stickerCount === 0) {
+                    // 【原有规则保留：等待期间候选内容全部删空，安全结束任务】
+                    if (replyTaskQueues[friendId] && replyTaskQueues[friendId].length > 0) {
+                        replyTaskQueues[friendId].shift();
+                    }
+                    processReplyTaskQueue(friendId);
+                    return;
+                }
+                const randomIndex = Math.floor(Math.random() * (phraseCount + stickerCount));
+                reply.type = randomIndex < phraseCount ? 'text' : 'sticker';
+                reply.content = randomIndex < phraseCount
+                    ? currentFriend.settings.phrases[randomIndex]
+                    : currentFriend.settings.stickers[randomIndex - phraseCount];
+
+                // 【本次修改：第4步】引用和正文抽取完毕立即发送，时间戳取真实发送时间。
                 reply.timestamp = Date.now();
                 currentFriend.messages.push(reply);
                 saveData();
@@ -6825,7 +6825,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                 }
 
                 if (messageIndex < replies.length - 1) {
-                    // 【本次修改：时间独立叠加】同轮先完整等待3-6秒，再抽下一条内容并单独等待1-3秒引用思考时间。
+                    // 【本次修改：时间独立叠加】同轮先完整等待3-6秒，再对下一条单独等待1-3秒引用思考，判定引用后才抽取正文。
                     const nextDelay = Math.floor(Math.random() * 3001) + 3000;
                     setTimeout(() => {
                         executeTaskWithReplies(friendId, replies, messageIndex + 1, taskGeneration);
