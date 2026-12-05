@@ -6767,9 +6767,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                 const currentFriend = appData.friends[friendId];
 
                 // 【本次修改：第2步】引用思考结束后、真正发送前，独立随机判断是否引用。
-                // 每条都重新判定；开启引用时50%引用、50%不引用。
+                // 【本次修改：引用概率25%】每条都重新独立判定；开启引用时25%引用、75%不引用。
                 let quoteMessage = null;
-                if (currentFriend.settings.enableQuoteReply && Math.floor(Math.random() * 2) === 1) {
+                if (currentFriend.settings.enableQuoteReply && Math.random() < 0.25) {
                     // 【原有规则保留】引用双方各最近30条，双方都有时先等概率选择一方。
                     const recentUserMessages = currentFriend.messages.filter(m =>
                         m.sender === 'user' && m.type !== 'call_event' && m.type !== 'recall_event'
