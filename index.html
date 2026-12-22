@@ -993,8 +993,15 @@
 
         /*图片大小 放大预览*/
         .chat-image-thumb {
+            /* 【本次修改：普通聊天图片从插入 DOM 起锁定原有 120×140px，加载前后布局尺寸一致】 */
+            display: block;
             width: 120px;
+            min-width: 120px;
+            max-width: 120px;
             height: 140px;
+            min-height: 140px;
+            max-height: 140px;
+            flex: none;
             object-fit: cover;
             border-radius: 8px;
             cursor: pointer;
@@ -1018,8 +1025,15 @@
 
         /*表情包消息记录预览*/
         .chat-sticker {
+            /* 【本次修改：普通表情包保留 72×72px，图片加载前后固定占位】 */
+            display: block;
             width: 72px;
+            min-width: 72px;
+            max-width: 72px;
             height: 72px;
+            min-height: 72px;
+            max-height: 72px;
+            flex: none;
             object-fit: contain;
             border-radius: 10px;
             cursor: pointer;
@@ -3637,6 +3651,28 @@
         .voice-inline-note{font-size:11px;line-height:1.5;color:#a33e3e;margin:6px 0}
         .voice-panel [hidden]{display:none!important}
         /* ========== 【本次新增：独立语音库设置界面】结束 ========== */
+        /* 【本次新增：动态表独立管理页；原有聊天样式和尺寸不改】 */
+        .dynamic-tabs{display:flex;gap:6px;margin-bottom:14px;flex:none}
+        .dynamic-tab{flex:1;border:1px solid var(--ios-divider);background:#fff;color:#555;border-radius:9px;padding:9px 2px;font-size:12px;cursor:pointer}
+        .dynamic-tab.active{background:#222;color:#fff;border-color:#222}
+        .dynamic-section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-size:14px}
+        .dynamic-note{font-size:11px;color:#777;line-height:1.65;margin:10px 0}
+        .dynamic-previews{display:flex;justify-content:center;gap:16px}
+        .dynamic-preview-item{display:flex;flex-direction:column;align-items:center;gap:4px;color:#777;font-size:11px;min-width:0}
+        .dynamic-base-image{display:block;width:116px;height:116px;object-fit:contain;border:1px solid var(--ios-divider);border-radius:9px;cursor:pointer}
+        .dynamic-group{border-top:1px solid var(--ios-divider);padding:10px 0;margin-top:5px}
+        .dynamic-group summary{font-size:12px;color:#222;cursor:pointer;padding:5px 0}
+        .dynamic-list{max-height:250px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+        .dynamic-row{display:flex;align-items:center;gap:5px;padding:8px 0;border-bottom:1px solid var(--ios-divider)}
+        .dynamic-row-text{flex:1;min-width:0;font-size:12px;color:#333;overflow-wrap:anywhere}
+        .dynamic-small-btn{flex:none;border:1px solid var(--ios-divider);border-radius:6px;background:#fff;color:#444;padding:6px 7px;font-size:11px;cursor:pointer}
+        .dynamic-add-field{display:block;resize:vertical;margin:8px 0}
+        .dynamic-preview-btn{margin-top:12px}
+        .dynamic-result{display:flex;align-items:flex-start;flex-direction:column;gap:8px;margin-top:10px}
+        .dynamic-preview-text{font-size:12.5px;line-height:1.35;overflow-wrap:anywhere}
+        /* 【本次修改：动态表聊天图片与普通表情包统一固定 72×72px，保留动态图片 4px 圆角】 */
+        .chat-sticker.dynamic-chat-image{width:72px;min-width:72px;max-width:72px;height:72px;min-height:72px;max-height:72px;border-radius:10px}
+        /* 【本次新增：动态表独立管理页】结束 */
     </style>
 </head>
 
@@ -4055,7 +4091,7 @@
                         </label>
                     </div>
                     <div class="toggle-description">
-                        开启后，对方会在2-10分钟内随机时间发送消息（从字卡、表情包中随机选择）
+                        开启后，对方会在2-10分钟内随机时间发送消息（从字卡、表情包、动态表中随机选择）
                     </div>
                 </div>
 
@@ -4117,6 +4153,11 @@
                     <button class="capsule-btn" type="button" id="voiceOpenBtn">管理语音库</button>
                     <div class="toggle-description">ZIP 批量匹配 · 试听 · 搜索中文字卡调整绑定 · MP3 替换</div>
                 </div>
+                <!-- 【本次新增：动态表独立入口】 -->
+                <div class="setting-section">
+                    <h3>动态表</h3>
+                    <button class="capsule-btn" type="button" id="dynamicOpenBtn">管理动态表</button>
+                </div>
                 <!-- 对方表情包设置 -->
                 <div class="setting-section">
                     <h3>对方表情包设置</h3>
@@ -4162,6 +4203,13 @@
             </div>
         </div>
 
+
+        <!-- 【本次新增：动态表独立管理页，复用原语音库面板布局】 -->
+        <div class="voice-panel" id="dynamicPanel" aria-label="动态表">
+            <div class="voice-panel-header"><h2>动态表</h2><button type="button" class="voice-panel-close" id="dynamicCloseBtn">✕</button></div>
+            <div class="dynamic-tabs" id="dynamicTabs"></div>
+            <div class="voice-panel-content" id="dynamicContent"></div>
+        </div>
 
         <!-- 【本次新增：语音库独立管理页；不影响设置面板的原有布局】 -->
         <div class="voice-panel" id="voicePanel" aria-label="角色语音库">
@@ -5913,8 +5961,11 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
             } else if (msg.type === 'image') {
                 const img = document.createElement('img');
-                img.src = msg.content;
+                // 【本次修改：先锁定图片 HTML 宽高，再设置 src，用户和角色普通图片共用】
                 img.className = 'chat-image-thumb';
+                img.width = 120;
+                img.height = 140;
+                img.src = msg.content;
 
                 img.addEventListener('click', () => {
                     openImagePreview(msg.content);
@@ -5928,8 +5979,12 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
             } else if (msg.type === 'sticker') {
                 const img = document.createElement('img');
+                // 【本次修改：纯动态图片与普通表情包统一 72×72px，仍在设置 src 之前固定占位】
+                const isDynamicImage = msg.dynamicTable === 'body' || msg.dynamicTable === 'direction';
+                img.className = 'chat-sticker' + (isDynamicImage ? ' dynamic-chat-image' : '');
+                img.width = 72;
+                img.height = 72;
                 img.src = msg.content;
-                img.className = 'chat-sticker';
 
                 img.addEventListener('click', () => {
                     openImagePreview(msg.content, 'sticker');
@@ -6114,6 +6169,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                     quoteText.textContent = '已撤回的消息';
                 } else if (msg.quoteType === 'image' || msg.quoteType === 'sticker') {
                     const img = document.createElement('img');
+                    // 【本次修改：真实引用媒体加载前也预留原本的 32×32px，不修改引用 UI】
+                    img.width = 32;
+                    img.height = 32;
                     img.src = msg.quote;
                     img.className = 'quoted-image';
                     img.alt = msg.quoteType === 'sticker' ? '表情包缩略图' : '图片缩略图'; // 【本次修改：图片/表情包引用恢复缩略图】
@@ -6137,7 +6195,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                 quotedContent.appendChild(quoteText);
                 quoteGroup.appendChild(quotedContent);
                 messageWithQuote.appendChild(quoteGroup);
+                // 【本次修改：真正的引用仍在最上，动态图片移至正文下方，无昵称、竖线或引用框】
                 messageWithQuote.appendChild(mainContent);
+                if (msg.dynamicImage) messageWithQuote.appendChild(dynamicAttachmentGroup(msg));
                 messageDiv.appendChild(messageWithQuote);
                 // 【本次修改：文字引用固定单行，竖线保留原有23px数值】
                 if (!isQuotedMedia) quoteAccent.style.height = '23px';
@@ -6159,6 +6219,17 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                     });
                 });
 
+            } else if (msg.dynamicImage) {
+                // 【本次修改：无真实引用的动态图文仍为同一条消息、一个头像；先正文，后独立小图】
+                const group = document.createElement('div');
+                group.className = 'message-with-quote';
+                messageDiv.classList.add('has-quote');
+                const mainContent = document.createElement('div');
+                mainContent.className = 'main-content';
+                renderMessageContent(mainContent, msg);
+                group.appendChild(mainContent);
+                group.appendChild(dynamicAttachmentGroup(msg));
+                messageDiv.appendChild(group);
             } else {
                 // ===== 无引用 =====
                 renderMessageContent(messageDiv, msg);
@@ -6639,9 +6710,10 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         function generateReplies(friend, userMessage = null) {
             const availableTypes = [];
 
-            // 只检查字卡和表情包
+            // 【本次修改：动态表也可独立构成发送池】
             if (friend.settings.phrases.length > 0) availableTypes.push('text');
             if (friend.settings.stickers.length > 0) availableTypes.push('sticker');
+            if (dynamicEligible(friend).length > 0) availableTypes.push('dynamic'); // 【本次新增】
 
             if (availableTypes.length === 0) {
                 return [];
@@ -6799,7 +6871,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                 // 【本次修改：第3步】引用判定与目标抽取后，才为当前这一条放回抽取正文；本轮后续消息仍未提前抽取。
                 const phraseCount = currentFriend.settings.phrases.length;
                 const stickerCount = currentFriend.settings.stickers.length;
-                if (phraseCount + stickerCount === 0) {
+                // 【本次修改：当前启用且有效的动态表每表只计一个名额】
+                const eligibleDynamic = dynamicEligible(currentFriend);
+                if (phraseCount + stickerCount + eligibleDynamic.length === 0) {
                     // 【原有规则保留：等待期间候选内容全部删空，安全结束任务】
                     if (replyTaskQueues[friendId] && replyTaskQueues[friendId].length > 0) {
                         replyTaskQueues[friendId].shift();
@@ -6807,11 +6881,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                     processReplyTaskQueue(friendId);
                     return;
                 }
-                const randomIndex = Math.floor(Math.random() * (phraseCount + stickerCount));
-                reply.type = randomIndex < phraseCount ? 'text' : 'sticker';
-                reply.content = randomIndex < phraseCount
-                    ? currentFriend.settings.phrases[randomIndex]
-                    : currentFriend.settings.stickers[randomIndex - phraseCount];
+                // 【本次修改：统一池逐条放回抽取，动态内容与图片以当时生成的结果保存】
+                Object.assign(reply, dynamicDrawMessage(currentFriend, eligibleDynamic));
 
                 // 【本次修改：第4步】引用和正文抽取完毕立即发送，时间戳取真实发送时间。
                 reply.timestamp = Date.now();
@@ -6997,7 +7068,11 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
                 exportTextContent += `${timeStr} ${senderName}：`;
 
-                if (msg.type === 'text') {
+                // 【本次新增：导出动态图片的部位 / 角度及文字，保留生成结果】
+                if (msg.dynamicTable === 'body' || msg.dynamicTable === 'direction') {
+                    const desc = msg.dynamicTable === 'body' ? '身体图：' + msg.dynamicPart : '方位图：' + msg.dynamicAngle + '°';
+                    exportTextContent += '[' + desc + ']' + (msg.type === 'text' ? ' ' + msg.content : '') + '\n';
+                } else if (msg.type === 'text') {
                     exportTextContent += `${msg.content}\n`;
                 } else if (msg.type === 'image') {
                     exportTextContent += `[图片]\n`;
@@ -8579,6 +8654,357 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                 renderSettings();
             }
         });
+
+        // ==========================
+        // 【本次新增：动态表】四类表按好友独立保存；只在实际抽中表时生成一条消息。
+        // 不修改 IndexedDB 版本、原有字卡/语音库 ID、思考时间、引用概率、滚动和通话。
+        // ==========================
+        const DYNAMIC_TABLES = [
+            ['time','时间表'], ['direction','方位表'], ['body','身体表'], ['food','食物表']
+        ];
+        const DYNAMIC_DIRECTION_GROUPS = {
+            location: ['位置告知', [
+                '我在这。','我在这里。','我就在这边。','我在你这边。','我在你的这附近。','我离你不远。','我在你这侧。','我就在这个方向。'
+            ]],
+            relation: ['关系指向', [
+                '你在我的这边。','你在我这边。','你在我这侧。','你在这个方向。','你离我这边更近一点。','我能感觉到你在这边。','我知道你在这边。','你的位置在这里。'
+            ]],
+            guide: ['引导', [
+                '往这边看。','看这里。','是这个方向。','在这边。','往我这里来。','朝这边一点。','这里。','往这个方向找我。'
+            ]],
+            interact: ['互动', [
+                '我在这里等你。','我在这边看着你。','我在这边陪你。','我在这里呀。','我在这边呢。','找到我了吗。','你可以看向这边。','先看这里。'
+            ]],
+            close: ['亲近', [
+                '我在你身边这边。','我离你很近。','我在靠近你的这边。','你往这边靠一点。','我想让你先看向我这边。','我在等你看向我。','你先来我这里。','我就在你附近。'
+            ]]
+        };
+        const DYNAMIC_BODY_GROUPS = {
+            discomfort: ['不适 / 状态', [
+                '我这里不太舒服（{部位}）。','我这里有点不舒服（{部位}）。','我这里不太对劲（{部位}）。','我这里有点难受（{部位}）。','我这里有一点疼（{部位}）。','我这里有些发酸（{部位}）。','我这里有些胀（{部位}）。','我这里有点麻（{部位}）。','我这里有点热（{部位}）。','我这里有点凉（{部位}）。','我这里有点紧（{部位}）。','我这里有点敏感（{部位}）。',
+                '（{部位}）有点不舒服。','（{部位}）有点疼。','（{部位}）有点酸。','（{部位}）不太舒服。','（{部位}）有点发热。','（{部位}）有点凉。','（{部位}）有点麻。',
+                '我这里有点疼（{部位}）。','这里有点怪怪的（{部位}）。','我这里不太舒服，{部位}。','我这里不太舒服，是{部位}。','{部位}这里不太舒服。','我{部位}这里不太舒服。'
+            ]],
+            injury: ['受伤', [
+                '我这里受伤了（{部位}）。','我这里好像伤到了（{部位}）。','我这里有点破了（{部位}）。','我这里擦到了（{部位}）。','我这里磕到了（{部位}）。','我这里碰到了（{部位}）。','我这里有点红（{部位}）。','我这里有点肿（{部位}）。','我这里还有点痛（{部位}）。','（{部位}）受伤了。','（{部位}）碰到了。','（{部位}）有点伤。',
+                '我这里受伤了，{部位}。','{部位}这里受伤了。','我{部位}这里受伤了。'
+            ]],
+            guide: ['触碰 / 提醒', [
+                '摸摸这里（{部位}）。','这里，摸一下（{部位}）。','你可以碰碰这里（{部位}）。','先看这里（{部位}）。','这里要注意一下（{部位}）。','看这里（{部位}）。','你注意这里（{部位}）。','这里需要你看看（{部位}）。','帮我看看这里（{部位}）。','这里你会在意吗（{部位}）。'
+            ]],
+            close: ['亲昵', [
+                '想让你碰碰这里（{部位}）。','这里也想被你注意到（{部位}）。','想让你摸摸这里（{部位}）。','这里想靠近你一点（{部位}）。','这里也在想你（{部位}）。','我想让你看看这里（{部位}）。','这里也想被你抱一抱（{部位}）。','你会不会先注意到这里（{部位}）。','想让你看看这里（{部位}）。'
+            ]],
+            extra: ['补充说明', [
+                '不是很严重。','只是有一点。','现在还好。','已经好多了。','不过还能忍。','还不算太难受。','我只是想告诉你一下。','你别太担心。','我会注意的。','我刚刚才发现。','现在还有一点感觉。','碰到的时候更明显。','一直有一点感觉。','现在还是怪怪的。','我有点在意这里。','总觉得这里不太对。','不过还有感觉。','不过还好。','我有点在意。'
+            ]]
+        };
+        // 左右均以图中人物自身为准；正面左侧在画面右侧，背面则相反。
+        const DYNAMIC_BODY_PARTS = (() => {
+            const p = [
+                ['头顶',90,20],['额头',90,31],['鼻子',90,45],['嘴唇',90,51],['下巴',90,58],
+                ['颈部',90,66],['喉咙',90,71],['胸口',90,94],['腹部',90,130],['肚脐',90,137],['小腹',90,151],
+                ['后脑勺',90,39,'back'],['后颈',90,66,'back'],['上背',90,91,'back'],['脊背',90,113,'back'],['腰部',90,137,'back'],['尾骨',90,158,'back']
+            ];
+            const mirrored = [
+                ['眼睛',10,40],['耳朵',23,45],['脸颊',14,50],['太阳穴',17,33],['锁骨',16,80],
+                ['肩膀',34,82],['上臂',44,105],['手肘',48,126],['前臂',54,146],['手腕',59,165],['手',62,176],['手掌',62,176],['手指',65,188],
+                ['胸部',17,98],['肋骨',23,115],['腰侧',23,137],['髋部',23,155],['大腿',16,185],['膝盖',16,216],['小腿',17,240],['脚踝',18,269],['脚',20,279],['脚趾',24,284]
+            ];
+            const back = [['肩胛骨',17,94],['手背',62,176],['臀部',15,158],['大腿后侧',16,185],['小腿后侧',17,240],['脚跟',18,279]];
+            for (const [n,x,y] of mirrored) {
+                p.push(['左'+n,90+x,y],['右'+n,90-x,y]);
+            }
+            for (const [n,x,y] of back) {
+                p.push(['左'+n,90-x,y,'back'],['右'+n,90+x,y,'back']);
+            }
+            return p.map(([name,x,y,view='front'])=>({name,x,y,view}));
+        })();
+        function dynamicLine(value) { return String(value ?? '').replace(/[\r\n\u2028\u2029]+/g,' ').trim(); }
+        function dynamicPick(items) { return items[Math.floor(Math.random()*items.length)]; }
+        function dynamicGroupDefaults(groups) {
+            return Object.fromEntries(Object.entries(groups).map(([key, value])=>[key, value[1].slice()]));
+        }
+        function dynamicConfig(friend) {
+            // 旧库只补新字段，不重建好友数据；已删除的内置句子（空数组）不会被恢复。
+            if (!friend.settings.dynamicTables) friend.settings.dynamicTables = {
+                time:{enabled:true}, direction:{enabled:true,groups:dynamicGroupDefaults(DYNAMIC_DIRECTION_GROUPS)},
+                body:{enabled:true,groups:dynamicGroupDefaults(DYNAMIC_BODY_GROUPS)}, food:{enabled:true,items:[]}
+            };
+            return friend.settings.dynamicTables;
+        }
+        function dynamicEntries(groups, skip='') {
+            return Object.entries(groups).filter(([key])=>key!==skip)
+                .flatMap(([key,items])=>items.filter(item=>dynamicLine(item)).map(text=>({key,text:dynamicLine(text)})));
+        }
+        function dynamicEligible(friend) {
+            const config = dynamicConfig(friend);
+            return DYNAMIC_TABLES.map(([key])=>key).filter(key=>config[key].enabled &&
+                (key!=='food' || config.food.items.some(item=>dynamicLine(item.text))));
+        }
+        function dynamicSvg(inner) {
+            return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="360" height="360" viewBox="0 0 360 360"><rect width="360" height="360" rx="18" fill="#fafafa"/>'+inner+'</svg>');
+        }
+        function dynamicDirectionImage(angle=null, reference='你') {
+            const a=angle*Math.PI/180, x=180+111*Math.sin(a), y=180-111*Math.cos(a);
+            let ticks='';
+            for(let i=0;i<360;i+=5) {
+                const r=i*Math.PI/180, l=i%45===0?10:4;
+                ticks+='<line x1="'+(180+(131-l)*Math.sin(r))+'" y1="'+(180-(131-l)*Math.cos(r))+'" x2="'+(180+131*Math.sin(r))+'" y2="'+(180-131*Math.cos(r))+'" stroke="#c5cbd0" stroke-width="'+(i%45===0?1.7:1)+'"/>';
+            }
+            return dynamicSvg('<g fill="none" stroke="#d4d9de"><circle cx="180" cy="180" r="131"/><circle cx="180" cy="180" r="87"/><circle cx="180" cy="180" r="43"/><path d="M49 180H311M180 49V311" stroke-dasharray="4 6"/></g>'+ticks+
+                '<g font-family="sans-serif" fill="#717b85" font-size="17" text-anchor="middle"><text x="180" y="36">前</text><text x="327" y="186">右</text><text x="180" y="335">后</text><text x="33" y="186">左</text></g>'+
+                (angle===null?'':'<line x1="180" y1="180" x2="'+x+'" y2="'+y+'" stroke="#86a9cf" stroke-width="2.5" stroke-dasharray="6 4"/><circle cx="'+x+'" cy="'+y+'" r="13" fill="#b5cce6" opacity=".6"/><circle cx="'+x+'" cy="'+y+'" r="6" fill="#6d97c2"/>')+
+                '<circle cx="180" cy="180" r="16" fill="#fff" stroke="#b9c5d3"/><text x="180" y="185" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#687683">'+reference+'</text>');
+        }
+        function dynamicBodyImage(view='front',part=null) {
+            // 编程绘图：统一正/背面轮廓，抽中部位时只叠加定位点，不改变基础图。
+            const front=view==='front';
+            const silhouette='<ellipse cx="90" cy="42" rx="21" ry="27"/><path d="M82 64L82 72Q64 73 55 81Q47 89 43 111L30 158Q25 169 27 180Q28 190 33 190L36 178L40 184L44 171L43 161L61 116L65 105L64 139Q63 153 69 164L70 212L71 252L70 270L63 279Q60 286 72 287L83 285L86 279L88 258L90 181L92 258L94 279L97 285L108 287Q120 286 117 279L110 270L109 252L110 212L111 164Q117 153 116 139L115 105L119 116L137 161L136 171L140 184L144 178L147 190Q152 190 153 180Q155 169 150 158L137 111Q133 89 125 81Q116 73 98 72L98 64Z"/>';
+            const details=front?'<path d="M69 41Q74 37 80 40M100 40Q106 37 111 41M90 42L87 47L91 48M84 54Q90 57 96 54M80 78L90 81L100 78M64 95Q75 102 86 97M94 97Q105 102 116 95M90 105V137M66 150Q90 159 114 150M71 216Q75 220 82 216M98 216Q105 220 109 216"/>':'<path d="M90 74V153M58 85Q77 95 82 112M122 85Q103 95 98 112M72 155Q79 165 90 160Q101 165 108 155M71 216Q75 219 82 216M98 216Q105 219 109 216"/>';
+            const ears='<path d="M69 39Q65 38 66 45Q67 50 71 50M111 39Q115 38 114 45Q113 50 109 50"/>';
+            const mark=part?'<circle cx="'+part.x+'" cy="'+part.y+'" r="10" fill="#d0a1a1" opacity=".25"/><circle cx="'+part.x+'" cy="'+part.y+'" r="6" fill="#d0a1a1" opacity=".55"/><circle cx="'+part.x+'" cy="'+part.y+'" r="3" fill="#b77575"/>':'';
+            return dynamicSvg('<g transform="translate(85 8) scale(1.05)"><g fill="#e8ebee" stroke="#aab3bd" stroke-width="1.1" stroke-linejoin="round">'+silhouette+'</g><g fill="none" stroke="#bac2cb" stroke-width=".9" stroke-linecap="round">'+ears+details+'</g>'+mark+'</g><text x="180" y="333" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#707b85">'+(part?part.name+' · ':'')+(front?'正面':'背面')+'</text>');
+        }
+        function dynamicGenerate(friend,key) {
+            const config=dynamicConfig(friend)[key];
+            const base={dynamicTable:key};
+            if(key==='time') {
+                const mode=dynamicPick(['point','duration','both']);
+                const point=String(Math.floor(Math.random()*24)).padStart(2,'0')+':'+String(Math.floor(Math.random()*60)).padStart(2,'0')+'左右。';
+                const duration=(1+Math.floor(Math.random()*24))+'小时左右。';
+                return {...base,type:'text',content:mode==='both'?point+duration:mode==='point'?point:duration};
+            }
+            if(key==='food') {
+                const rows=config.items.filter(item=>dynamicLine(item.text));
+                const categories=[...new Set(rows.map(item=>item.category))];
+                const group=dynamicPick(categories), row=dynamicPick(rows.filter(item=>item.category===group));
+                return {...base,type:'text',content:dynamicLine(row.text)};
+            }
+            if(key==='direction') {
+                const angle=Math.floor(Math.random()*360), entries=dynamicEntries(config.groups);
+                const chosen=entries.length && dynamicPick([false,true]) ? dynamicPick(entries) : null;
+                // 【本次修改：纯方位图的中心“你”/“我”等概率随机；有文字时仍按原语义确定中心】
+                const reference=chosen ? (chosen.key==='relation'?'我':'你') : dynamicPick(['你','我']);
+                const image=dynamicDirectionImage(angle,reference);
+                return chosen ? {...base,type:'text',content:chosen.text,dynamicImage:image,dynamicAngle:angle} :
+                    {...base,type:'sticker',content:image,dynamicAngle:angle};
+            }
+            const part=dynamicPick(DYNAMIC_BODY_PARTS), primary=dynamicEntries(config.groups,'extra');
+            const extra=config.groups.extra.map(dynamicLine).filter(Boolean);
+            // 可用形式全部等概率：仅图、图＋主句、图＋主句＋补充；若某组被清空，则排除该组合。
+            const modes=['image'];
+            if(primary.length) modes.push('primary');
+            if(primary.length && extra.length) modes.push('both');
+            if(!primary.length && extra.length) modes.push('extra');
+            const mode=dynamicPick(modes);
+            const fill=text=>dynamicLine(text).replace(/\{部位\}|（\s*）|\(\s*\)/g,m=>m==='{部位}'?part.name:'（'+part.name+'）');
+            const words=[];
+            if(mode==='primary'||mode==='both') words.push(fill(dynamicPick(primary).text));
+            if(mode==='both'||mode==='extra') words.push(fill(dynamicPick(extra)));
+            const content=words.join('');
+            const image=dynamicBodyImage(part.view,part);
+            return content ? {...base,type:'text',content,dynamicImage:image,dynamicPart:part.name} :
+                {...base,type:'sticker',content:image,dynamicPart:part.name};
+        }
+        // 一次等概率索引：N 张字卡 + M 张表情包 + K 张动态表。
+        function dynamicDrawMessage(friend, eligible=dynamicEligible(friend)) {
+            const p=friend.settings.phrases, s=friend.settings.stickers;
+            const total=p.length+s.length+eligible.length;
+            if(!total) return null;
+            const i=Math.floor(Math.random()*total);
+            if(i<p.length) return {type:'text',content:p[i]};
+            if(i<p.length+s.length) return {type:'sticker',content:s[i-p.length]};
+            return dynamicGenerate(friend,eligible[i-p.length-s.length]);
+        }
+        // 【本次修改：动态附件仅是同一条消息的独立图片，不再复用引用气泡结构】
+        function dynamicAttachmentGroup(msg) {
+            const img=document.createElement('img');
+            img.className='chat-sticker dynamic-chat-image dynamic-attachment';
+            // 【本次修改：附带动态图片同样在设置 src 之前固定为 72×72px】
+            img.width=72;
+            img.height=72;
+            img.src=msg.dynamicImage;
+            img.alt=msg.dynamicTable==='body'?'身体图':'方位图';
+            img.addEventListener('click',e=>{e.stopPropagation();openImagePreview(msg.dynamicImage);});
+            return img;
+        }
+
+        // 【本次新增：动态表独立管理页，内置句子均能新增、编辑、删除】
+        const dynamicEl=id=>document.getElementById(id);
+        let dynamicCurrentTab='time';
+        let dynamicPanelFriendId=null;
+        const dynamicNode=(tag,cls,txt)=>{
+            const node=document.createElement(tag);
+            if(cls) node.className=cls;
+            if(txt!==undefined) node.textContent=txt;
+            return node;
+        };
+        function dynamicBtn(text,callback,cls='dynamic-small-btn') {
+            const btn=dynamicNode('button',cls,text);
+            btn.type='button'; btn.onclick=callback; return btn;
+        }
+        async function dynamicSave() {
+            const ok=await saveData();
+            if(!ok) alert('动态表保存失败，请重试。');
+        }
+        function dynamicPreviewImage(src,alt) {
+            const img=dynamicNode('img','dynamic-base-image');
+            img.src=src; img.alt=alt;
+            img.onclick=()=>openImagePreview(src);
+            return img;
+        }
+        function dynamicTextList(group,items,render) {
+            const details=dynamicNode('details','dynamic-group');
+            const summary=dynamicNode('summary','',group+'（'+items.length+'）');
+            details.append(summary);
+            const list=dynamicNode('div','dynamic-list');
+            items.forEach((value,i)=>{
+                const row=dynamicNode('div','dynamic-row');
+                row.append(dynamicNode('span','dynamic-row-text',value),
+                    dynamicBtn('编辑',()=>{
+                        const value=prompt('编辑内容（身体部位使用 {部位} 或空括号）',items[i]);
+                        if(value!==null&&dynamicLine(value)){items[i]=dynamicLine(value);dynamicSave();render();}
+                    }),
+                    dynamicBtn('删除',()=>{
+                        if(confirm('确定删除这条内容吗？')){items.splice(i,1);dynamicSave();render();}
+                    }));
+                list.append(row);
+            });
+            const field=dynamicNode('textarea','voice-field dynamic-add-field');
+            field.placeholder='每行输入一条，可批量添加';
+            field.rows=2;
+            const add=dynamicBtn('添加',()=>{
+                const rows=field.value.split(/\r?\n/).map(dynamicLine).filter(Boolean);
+                if(!rows.length) return;
+                items.push(...rows);dynamicSave();render();
+            });
+            details.append(list,field,add);
+            return details;
+        }
+        function dynamicRenderPanel() {
+            const friend=appData.friends[dynamicPanelFriendId];
+            if(!friend) return dynamicClosePanel();
+            const config=dynamicConfig(friend), table=config[dynamicCurrentTab];
+            const tabs=dynamicEl('dynamicTabs'), content=dynamicEl('dynamicContent');
+            const oldOpen=new Set([...content.querySelectorAll('details[open]')].map(x=>x.dataset.group));
+            const oldScroll=content.scrollTop;
+            tabs.replaceChildren();
+            for(const [key,title] of DYNAMIC_TABLES) tabs.append(dynamicBtn(title,()=>{
+                dynamicCurrentTab=key;content.replaceChildren();content.scrollTop=0;dynamicRenderPanel();
+            },'dynamic-tab'+(key===dynamicCurrentTab?' active':'')));
+            content.replaceChildren();
+            const section=dynamicNode('div','voice-panel-section');
+            const title=dynamicNode('div','dynamic-section-head');
+            title.append(dynamicNode('strong','',DYNAMIC_TABLES.find(([key])=>key===dynamicCurrentTab)[1]));
+            const label=dynamicNode('label','toggle-switch');
+            const input=document.createElement('input');input.type='checkbox';input.checked=table.enabled;
+            input.onchange=()=>{table.enabled=input.checked;dynamicSave();};
+            label.append(input,dynamicNode('span','toggle-slider'));title.append(label);section.append(title);
+            if(dynamicCurrentTab==='time') {
+                section.append(dynamicNode('div','dynamic-note','时间点（00:00–23:59）／时长（1–24小时）／两者组合，三种形式等概率随机。'));
+            } else if(dynamicCurrentTab==='direction') {
+                // 【本次修改：同时展示以“你”和以“我”为中心的两张基础方位图，可分别放大】
+                const previews=dynamicNode('div','dynamic-previews');
+                for(const reference of ['你','我']) {
+                    const item=dynamicNode('div','dynamic-preview-item');
+                    item.append(dynamicPreviewImage(dynamicDirectionImage(null,reference),'以'+reference+'为中心的方位图'),
+                        dynamicNode('span','','以'+reference+'为中心'));
+                    previews.append(item);
+                }
+                section.append(previews,dynamicNode('div','dynamic-note','360° 随机。纯图片、图片＋一句文字等概率；纯图中心“你”／“我”等概率，有文字时按句意选择中心。文字从全部可用句子中等概率抽取。'));
+                Object.entries(DYNAMIC_DIRECTION_GROUPS).forEach(([key,[name]])=>{
+                    const d=dynamicTextList(name,table.groups[key],dynamicRenderPanel);d.dataset.group=key;section.append(d);
+                });
+            } else if(dynamicCurrentTab==='body') {
+                const previews=dynamicNode('div','dynamic-previews');
+                for(const [view,name] of [['front','正面'],['back','背面']]) {
+                    const item=dynamicNode('div','dynamic-preview-item');
+                    item.append(dynamicPreviewImage(dynamicBodyImage(view),'空白人体图·'+name),dynamicNode('span','',name));
+                    previews.append(item);
+                }
+                section.append(previews,dynamicNode('div','dynamic-note','内置 '+DYNAMIC_BODY_PARTS.length+' 个部位。点击查看空白人物图。图／图＋主句／图＋主句＋补充等概率；{部位} 或空括号会被替换成同一部位名称。'));
+                // 【本次修改：按原内置部位实际数据展示完整只读名单，正/背分组；按需查看该部位的定位图】
+                for(const [view,name] of [['front','正面'],['back','背面']]) {
+                    const parts=DYNAMIC_BODY_PARTS.filter(part=>part.view===view);
+                    const details=dynamicNode('details','dynamic-group');
+                    details.dataset.group='body-parts:'+view;
+                    details.append(dynamicNode('summary','','内置'+name+'部位（'+parts.length+'）'));
+                    const list=dynamicNode('div','dynamic-list');
+                    parts.forEach((part,i)=>{
+                        const row=dynamicNode('div','dynamic-row');
+                        row.append(dynamicNode('span','dynamic-row-text',(i+1)+'、'+part.name),
+                            dynamicBtn('查看定位',()=>openImagePreview(dynamicBodyImage(part.view,part))));
+                        list.append(row);
+                    });
+                    details.append(list);section.append(details);
+                }
+                Object.entries(DYNAMIC_BODY_GROUPS).forEach(([key,[name]])=>{
+                    const d=dynamicTextList(name,table.groups[key],dynamicRenderPanel);d.dataset.group=key;section.append(d);
+                });
+            } else {
+                section.append(dynamicNode('div','dynamic-note','自定义食物分类与具体内容。先随机选择一个有内容的分类，再随机抽取其中一道食物；仅发送具体内容。空表不进入抽取池。'));
+                const category=dynamicNode('input','voice-field');category.placeholder='分类（例如：家常菜 / 肉类）';category.type='text';
+                const foods=dynamicNode('textarea','voice-field dynamic-add-field');foods.placeholder='每行一种食物，可批量添加';foods.rows=3;
+                section.append(category,foods,dynamicBtn('添加食物',()=>{
+                    const values=foods.value.split(/\r?\n/).map(dynamicLine).filter(Boolean);
+                    if(!values.length)return;
+                    const name=dynamicLine(category.value)||'未分类';
+                    table.items.push(...values.map(text=>({category:name,text})));dynamicSave();dynamicRenderPanel();
+                }));
+                for(const name of [...new Set(table.items.map(item=>item.category))]) {
+                    const details=dynamicNode('details','dynamic-group');
+                    details.dataset.group='food:'+name;
+                    const rows=table.items.filter(item=>item.category===name);
+                    details.append(dynamicNode('summary','',name+'（'+rows.length+'）'));
+                    details.append(dynamicBtn('重命名分类',()=>{
+                        const value=prompt('修改分类名称',name);
+                        if(value!==null&&dynamicLine(value)){rows.forEach(row=>row.category=dynamicLine(value));dynamicSave();dynamicRenderPanel();}
+                    }));
+                    const list=dynamicNode('div','dynamic-list');
+                    for(const item of rows) {
+                        const row=dynamicNode('div','dynamic-row');
+                        row.append(dynamicNode('span','dynamic-row-text',item.text),
+                            dynamicBtn('编辑',()=>{
+                                const v=prompt('修改食物内容',item.text);
+                                if(v!==null&&dynamicLine(v)){item.text=dynamicLine(v);dynamicSave();dynamicRenderPanel();}
+                            }),dynamicBtn('移动',()=>{
+                                const v=prompt('移至分类',item.category);
+                                if(v!==null&&dynamicLine(v)){item.category=dynamicLine(v);dynamicSave();dynamicRenderPanel();}
+                            }),dynamicBtn('删除',()=>{
+                                if(confirm('确定删除这条食物吗？')){table.items.splice(table.items.indexOf(item),1);dynamicSave();dynamicRenderPanel();}
+                            }));
+                        list.append(row);
+                    }
+                    details.append(list); section.append(details);
+                }
+            }
+            section.append(dynamicBtn('随机预览',()=>{
+                if(dynamicCurrentTab==='food'&&!table.items.length){alert('请先添加食物。');return;}
+                const result=dynamicGenerate(friend,dynamicCurrentTab);
+                const preview=dynamicEl('dynamicPreview');preview.replaceChildren();
+                const src=result.dynamicImage||(result.type==='sticker'?result.content:null);
+                // 【本次修改：随机预览顺序与聊天中一致，先正文后动态图片】
+                if(result.type==='text')preview.append(dynamicNode('div','dynamic-preview-text',result.content));
+                if(src)preview.append(dynamicPreviewImage(src,'随机结果'));
+            },'capsule-btn dynamic-preview-btn'));
+            const preview=dynamicNode('div','dynamic-result');preview.id='dynamicPreview';section.append(preview);
+            content.append(section);
+            section.querySelectorAll('details').forEach(d=>{d.open=oldOpen.has(d.dataset.group);});
+            content.scrollTop=oldScroll;
+        }
+        function dynamicOpenPanel() {
+            dynamicPanelFriendId=appData.currentFriendId;
+            dynamicCurrentTab='time';dynamicEl('dynamicContent').replaceChildren();
+            dynamicEl('dynamicPanel').classList.add('active');dynamicRenderPanel();
+        }
+        function dynamicClosePanel() {
+            dynamicEl('dynamicPanel').classList.remove('active');
+            dynamicPanelFriendId=null;
+        }
+        dynamicEl('dynamicOpenBtn').addEventListener('click',dynamicOpenPanel);
+        dynamicEl('dynamicCloseBtn').addEventListener('click',dynamicClosePanel);
+        // 【本次新增：动态表】结束
 
         // 初始化
         (async function () {
