@@ -4106,7 +4106,8 @@
                         </label>
                     </div>
                     <div class="toggle-description">
-                        角色可能会引用自己或您之前发送的消息，双方被选择的权重一致
+                        <!-- 【本次修改：引用说明与双方合计 35 条的混池规则一致】 -->
+                        引用时，从双方最近 35 条可引用消息中等概率抽取一条
                     </div>
                 </div>
 
@@ -6842,20 +6843,10 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                 // 【本次修改：引用概率25%】每条都重新独立判定；开启引用时25%引用、75%不引用。
                 let quoteMessage = null;
                 if (currentFriend.settings.enableQuoteReply && Math.random() < 0.25) {
-                    // 【原有规则保留】引用双方各最近30条，双方都有时先等概率选择一方。
-                    const recentUserMessages = currentFriend.messages.filter(m =>
-                        m.sender === 'user' && m.type !== 'call_event' && m.type !== 'recall_event'
-                    ).slice(-30);
-                    const recentBotMessages = currentFriend.messages.filter(m =>
-                        m.sender === 'bot' && m.type !== 'call_event' && m.type !== 'recall_event'
-                    ).slice(-30);
-
-                    let quotePool = [];
-                    if (recentUserMessages.length > 0 && recentBotMessages.length > 0) {
-                        quotePool = Math.random() < 0.5 ? recentUserMessages : recentBotMessages;
-                    } else {
-                        quotePool = recentUserMessages.length > 0 ? recentUserMessages : recentBotMessages;
-                    }
+                    // 【本次修改：双方合计最近 35 条可引用消息混池，每条等概率，排除通话和撤回记录】
+                    const quotePool = currentFriend.messages.filter(m =>
+                        (m.sender === 'user' || m.sender === 'bot') && m.type !== 'call_event' && m.type !== 'recall_event'
+                    ).slice(-35);
                     if (quotePool.length > 0) {
                         // 【原有规则保留】候选放回抽取，同一目标以后仍可再次引用。
                         quoteMessage = quotePool[Math.floor(Math.random() * quotePool.length)];
@@ -8662,43 +8653,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         const DYNAMIC_TABLES = [
             ['time','时间表'], ['direction','方位表'], ['body','身体表'], ['food','食物表']
         ];
-        const DYNAMIC_DIRECTION_GROUPS = {
-            location: ['位置告知', [
-                '我在这。','我在这里。','我就在这边。','我在你这边。','我在你的这附近。','我离你不远。','我在你这侧。','我就在这个方向。'
-            ]],
-            relation: ['关系指向', [
-                '你在我的这边。','你在我这边。','你在我这侧。','你在这个方向。','你离我这边更近一点。','我能感觉到你在这边。','我知道你在这边。','你的位置在这里。'
-            ]],
-            guide: ['引导', [
-                '往这边看。','看这里。','是这个方向。','在这边。','往我这里来。','朝这边一点。','这里。','往这个方向找我。'
-            ]],
-            interact: ['互动', [
-                '我在这里等你。','我在这边看着你。','我在这边陪你。','我在这里呀。','我在这边呢。','找到我了吗。','你可以看向这边。','先看这里。'
-            ]],
-            close: ['亲近', [
-                '我在你身边这边。','我离你很近。','我在靠近你的这边。','你往这边靠一点。','我想让你先看向我这边。','我在等你看向我。','你先来我这里。','我就在你附近。'
-            ]]
-        };
-        const DYNAMIC_BODY_GROUPS = {
-            discomfort: ['不适 / 状态', [
-                '我这里不太舒服（{部位}）。','我这里有点不舒服（{部位}）。','我这里不太对劲（{部位}）。','我这里有点难受（{部位}）。','我这里有一点疼（{部位}）。','我这里有些发酸（{部位}）。','我这里有些胀（{部位}）。','我这里有点麻（{部位}）。','我这里有点热（{部位}）。','我这里有点凉（{部位}）。','我这里有点紧（{部位}）。','我这里有点敏感（{部位}）。',
-                '（{部位}）有点不舒服。','（{部位}）有点疼。','（{部位}）有点酸。','（{部位}）不太舒服。','（{部位}）有点发热。','（{部位}）有点凉。','（{部位}）有点麻。',
-                '我这里有点疼（{部位}）。','这里有点怪怪的（{部位}）。','我这里不太舒服，{部位}。','我这里不太舒服，是{部位}。','{部位}这里不太舒服。','我{部位}这里不太舒服。'
-            ]],
-            injury: ['受伤', [
-                '我这里受伤了（{部位}）。','我这里好像伤到了（{部位}）。','我这里有点破了（{部位}）。','我这里擦到了（{部位}）。','我这里磕到了（{部位}）。','我这里碰到了（{部位}）。','我这里有点红（{部位}）。','我这里有点肿（{部位}）。','我这里还有点痛（{部位}）。','（{部位}）受伤了。','（{部位}）碰到了。','（{部位}）有点伤。',
-                '我这里受伤了，{部位}。','{部位}这里受伤了。','我{部位}这里受伤了。'
-            ]],
-            guide: ['触碰 / 提醒', [
-                '摸摸这里（{部位}）。','这里，摸一下（{部位}）。','你可以碰碰这里（{部位}）。','先看这里（{部位}）。','这里要注意一下（{部位}）。','看这里（{部位}）。','你注意这里（{部位}）。','这里需要你看看（{部位}）。','帮我看看这里（{部位}）。','这里你会在意吗（{部位}）。'
-            ]],
-            close: ['亲昵', [
-                '想让你碰碰这里（{部位}）。','这里也想被你注意到（{部位}）。','想让你摸摸这里（{部位}）。','这里想靠近你一点（{部位}）。','这里也在想你（{部位}）。','我想让你看看这里（{部位}）。','这里也想被你抱一抱（{部位}）。','你会不会先注意到这里（{部位}）。','想让你看看这里（{部位}）。'
-            ]],
-            extra: ['补充说明', [
-                '不是很严重。','只是有一点。','现在还好。','已经好多了。','不过还能忍。','还不算太难受。','我只是想告诉你一下。','你别太担心。','我会注意的。','我刚刚才发现。','现在还有一点感觉。','碰到的时候更明显。','一直有一点感觉。','现在还是怪怪的。','我有点在意这里。','总觉得这里不太对。','不过还有感觉。','不过还好。','我有点在意。'
-            ]]
-        };
+        // 【本次修改：移除方位表、身体表的内置配文与补充句，保留图中标注和部位数据】
         // 左右均以图中人物自身为准；正面左侧在画面右侧，背面则相反。
         const DYNAMIC_BODY_PARTS = (() => {
             const p = [
@@ -8722,20 +8677,13 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         })();
         function dynamicLine(value) { return String(value ?? '').replace(/[\r\n\u2028\u2029]+/g,' ').trim(); }
         function dynamicPick(items) { return items[Math.floor(Math.random()*items.length)]; }
-        function dynamicGroupDefaults(groups) {
-            return Object.fromEntries(Object.entries(groups).map(([key, value])=>[key, value[1].slice()]));
-        }
+        // 【本次修改：方位表和身体表只需启用开关，不再初始化或读取配文分组】
         function dynamicConfig(friend) {
-            // 旧库只补新字段，不重建好友数据；已删除的内置句子（空数组）不会被恢复。
             if (!friend.settings.dynamicTables) friend.settings.dynamicTables = {
-                time:{enabled:true}, direction:{enabled:true,groups:dynamicGroupDefaults(DYNAMIC_DIRECTION_GROUPS)},
-                body:{enabled:true,groups:dynamicGroupDefaults(DYNAMIC_BODY_GROUPS)}, food:{enabled:true,items:[]}
+                time:{enabled:true}, direction:{enabled:true},
+                body:{enabled:true}, food:{enabled:true,items:[]}
             };
             return friend.settings.dynamicTables;
-        }
-        function dynamicEntries(groups, skip='') {
-            return Object.entries(groups).filter(([key])=>key!==skip)
-                .flatMap(([key,items])=>items.filter(item=>dynamicLine(item)).map(text=>({key,text:dynamicLine(text)})));
         }
         function dynamicEligible(friend) {
             const config = dynamicConfig(friend);
@@ -8782,30 +8730,16 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                 return {...base,type:'text',content:dynamicLine(row.text)};
             }
             if(key==='direction') {
-                const angle=Math.floor(Math.random()*360), entries=dynamicEntries(config.groups);
-                const chosen=entries.length && dynamicPick([false,true]) ? dynamicPick(entries) : null;
-                // 【本次修改：纯方位图的中心“你”/“我”等概率随机；有文字时仍按原语义确定中心】
-                const reference=chosen ? (chosen.key==='relation'?'我':'你') : dynamicPick(['你','我']);
+                // 【本次修改：方位表只发送定位图，保留 360° 随机方位和等概率的“你”／“我”中心】
+                const angle=Math.floor(Math.random()*360);
+                const reference=dynamicPick(['你','我']);
                 const image=dynamicDirectionImage(angle,reference);
-                return chosen ? {...base,type:'text',content:chosen.text,dynamicImage:image,dynamicAngle:angle} :
-                    {...base,type:'sticker',content:image,dynamicAngle:angle};
+                return {...base,type:'sticker',content:image,dynamicAngle:angle};
             }
-            const part=dynamicPick(DYNAMIC_BODY_PARTS), primary=dynamicEntries(config.groups,'extra');
-            const extra=config.groups.extra.map(dynamicLine).filter(Boolean);
-            // 可用形式全部等概率：仅图、图＋主句、图＋主句＋补充；若某组被清空，则排除该组合。
-            const modes=['image'];
-            if(primary.length) modes.push('primary');
-            if(primary.length && extra.length) modes.push('both');
-            if(!primary.length && extra.length) modes.push('extra');
-            const mode=dynamicPick(modes);
-            const fill=text=>dynamicLine(text).replace(/\{部位\}|（\s*）|\(\s*\)/g,m=>m==='{部位}'?part.name:'（'+part.name+'）');
-            const words=[];
-            if(mode==='primary'||mode==='both') words.push(fill(dynamicPick(primary).text));
-            if(mode==='both'||mode==='extra') words.push(fill(dynamicPick(extra)));
-            const content=words.join('');
+            // 【本次修改：身体表只发送随机部位定位图，不再生成主句或补充说明】
+            const part=dynamicPick(DYNAMIC_BODY_PARTS);
             const image=dynamicBodyImage(part.view,part);
-            return content ? {...base,type:'text',content,dynamicImage:image,dynamicPart:part.name} :
-                {...base,type:'sticker',content:image,dynamicPart:part.name};
+            return {...base,type:'sticker',content:image,dynamicPart:part.name};
         }
         // 一次等概率索引：N 张字卡 + M 张表情包 + K 张动态表。
         function dynamicDrawMessage(friend, eligible=dynamicEligible(friend)) {
@@ -8830,7 +8764,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             return img;
         }
 
-        // 【本次新增：动态表独立管理页，内置句子均能新增、编辑、删除】
+        // 【本次修改：动态表管理页移除方位表和身体表的配文编辑功能】
         const dynamicEl=id=>document.getElementById(id);
         let dynamicCurrentTab='time';
         let dynamicPanelFriendId=null;
@@ -8853,34 +8787,6 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             img.src=src; img.alt=alt;
             img.onclick=()=>openImagePreview(src);
             return img;
-        }
-        function dynamicTextList(group,items,render) {
-            const details=dynamicNode('details','dynamic-group');
-            const summary=dynamicNode('summary','',group+'（'+items.length+'）');
-            details.append(summary);
-            const list=dynamicNode('div','dynamic-list');
-            items.forEach((value,i)=>{
-                const row=dynamicNode('div','dynamic-row');
-                row.append(dynamicNode('span','dynamic-row-text',value),
-                    dynamicBtn('编辑',()=>{
-                        const value=prompt('编辑内容（身体部位使用 {部位} 或空括号）',items[i]);
-                        if(value!==null&&dynamicLine(value)){items[i]=dynamicLine(value);dynamicSave();render();}
-                    }),
-                    dynamicBtn('删除',()=>{
-                        if(confirm('确定删除这条内容吗？')){items.splice(i,1);dynamicSave();render();}
-                    }));
-                list.append(row);
-            });
-            const field=dynamicNode('textarea','voice-field dynamic-add-field');
-            field.placeholder='每行输入一条，可批量添加';
-            field.rows=2;
-            const add=dynamicBtn('添加',()=>{
-                const rows=field.value.split(/\r?\n/).map(dynamicLine).filter(Boolean);
-                if(!rows.length) return;
-                items.push(...rows);dynamicSave();render();
-            });
-            details.append(list,field,add);
-            return details;
         }
         function dynamicRenderPanel() {
             const friend=appData.friends[dynamicPanelFriendId];
@@ -8912,10 +8818,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                         dynamicNode('span','','以'+reference+'为中心'));
                     previews.append(item);
                 }
-                section.append(previews,dynamicNode('div','dynamic-note','360° 随机。纯图片、图片＋一句文字等概率；纯图中心“你”／“我”等概率，有文字时按句意选择中心。文字从全部可用句子中等概率抽取。'));
-                Object.entries(DYNAMIC_DIRECTION_GROUPS).forEach(([key,[name]])=>{
-                    const d=dynamicTextList(name,table.groups[key],dynamicRenderPanel);d.dataset.group=key;section.append(d);
-                });
+                // 【本次修改：方位表保留两张基础图，移除配文列表】
+                section.append(previews,dynamicNode('div','dynamic-note','360° 随机方位，只发送图片。以“你”或“我”为中心的概率各为 50%。'));
             } else if(dynamicCurrentTab==='body') {
                 const previews=dynamicNode('div','dynamic-previews');
                 for(const [view,name] of [['front','正面'],['back','背面']]) {
@@ -8923,7 +8827,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                     item.append(dynamicPreviewImage(dynamicBodyImage(view),'空白人体图·'+name),dynamicNode('span','',name));
                     previews.append(item);
                 }
-                section.append(previews,dynamicNode('div','dynamic-note','内置 '+DYNAMIC_BODY_PARTS.length+' 个部位。点击查看空白人物图。图／图＋主句／图＋主句＋补充等概率；{部位} 或空括号会被替换成同一部位名称。'));
+                // 【本次修改：身体表移除配文和补充列表，保留部位及定位预览】
+                section.append(previews,dynamicNode('div','dynamic-note','内置 '+DYNAMIC_BODY_PARTS.length+' 个部位。随机选择一个部位，只发送定位图。点击可查看空白人物图。'));
                 // 【本次修改：按原内置部位实际数据展示完整只读名单，正/背分组；按需查看该部位的定位图】
                 for(const [view,name] of [['front','正面'],['back','背面']]) {
                     const parts=DYNAMIC_BODY_PARTS.filter(part=>part.view===view);
@@ -8939,9 +8844,6 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                     });
                     details.append(list);section.append(details);
                 }
-                Object.entries(DYNAMIC_BODY_GROUPS).forEach(([key,[name]])=>{
-                    const d=dynamicTextList(name,table.groups[key],dynamicRenderPanel);d.dataset.group=key;section.append(d);
-                });
             } else {
                 section.append(dynamicNode('div','dynamic-note','自定义食物分类与具体内容。先随机选择一个有内容的分类，再随机抽取其中一道食物；仅发送具体内容。空表不进入抽取池。'));
                 const category=dynamicNode('input','voice-field');category.placeholder='分类（例如：家常菜 / 肉类）';category.type='text';
@@ -8983,10 +8885,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                 if(dynamicCurrentTab==='food'&&!table.items.length){alert('请先添加食物。');return;}
                 const result=dynamicGenerate(friend,dynamicCurrentTab);
                 const preview=dynamicEl('dynamicPreview');preview.replaceChildren();
-                const src=result.dynamicImage||(result.type==='sticker'?result.content:null);
-                // 【本次修改：随机预览顺序与聊天中一致，先正文后动态图片】
+                // 【本次修改：方位表和身体表只预览图片，时间表和食物表仍预览文字】
                 if(result.type==='text')preview.append(dynamicNode('div','dynamic-preview-text',result.content));
-                if(src)preview.append(dynamicPreviewImage(src,'随机结果'));
+                if(result.type==='sticker')preview.append(dynamicPreviewImage(result.content,'随机结果'));
             },'capsule-btn dynamic-preview-btn'));
             const preview=dynamicNode('div','dynamic-result');preview.id='dynamicPreview';section.append(preview);
             content.append(section);
